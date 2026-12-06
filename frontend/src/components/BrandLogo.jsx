@@ -1,8 +1,7 @@
 import React from "react";
 
 /**
- * Clean vector version of the APM rounded-square monogram logo (#89B0AE frame,
- * #555B6E APM lettering, and subtle #FFD6BA counter highlight) with transparent background.
+ * Vector APM monogram logo with modern dark-slate & teal fintech styling.
  */
 export default function BrandLogo({ size = 40 }) {
   return (
@@ -16,34 +15,33 @@ export default function BrandLogo({ size = 40 }) {
       style={{ flexShrink: 0, display: "block" }}
     >
       <rect
-        x="10"
-        y="10"
-        width="108"
-        height="108"
+        x="8"
+        y="8"
+        width="112"
+        height="112"
         rx="28"
-        fill="#FAF9F9"
-        fillOpacity="0.82"
-        stroke="#89B0AE"
-        strokeWidth="12"
+        fill="#0F172A"
+        stroke="#0F766E"
+        strokeWidth="6"
       />
       <path
-        d="M41 72 C46 53, 57 44, 67 44 C76 44, 80 51, 79 59 C78 67, 68 72, 54 73 Z"
-        fill="#FFD6BA"
-        fillOpacity="0.88"
+        d="M42 74 C46 53, 57 44, 67 44 C76 44, 80 51, 79 59 C78 67, 68 72, 54 73 Z"
+        fill="#14B8A6"
+        fillOpacity="0.28"
       />
       <path
         d="M27 84 L48 45 C52 38, 60 35, 67 35 C76 35, 81 42, 80 52 C79 62, 70 68, 56 69 L39 70"
-        stroke="#555B6E"
-        strokeWidth="10.5"
+        stroke="#F8FAFC"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M51 58 L51 84" stroke="#555B6E" strokeWidth="10.5" strokeLinecap="round" />
-      <path d="M67 57 L67 84" stroke="#555B6E" strokeWidth="10.5" strokeLinecap="round" />
+      <path d="M51 58 L51 84" stroke="#F8FAFC" strokeWidth="10" strokeLinecap="round" />
+      <path d="M67 57 L67 84" stroke="#14B8A6" strokeWidth="10" strokeLinecap="round" />
       <path
         d="M84 84 L84 48 L96 68 L108 42 L108 84"
-        stroke="#555B6E"
-        strokeWidth="10.5"
+        stroke="#F8FAFC"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Check, Lock, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, Check, Lock, RotateCcw, ShieldCheck, UserCheck } from "lucide-react";
 import { api } from "../api/apiClient";
 import { formatDateDisplay } from "../utils/formatters";
 
@@ -68,12 +68,22 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
 
   if (loading && !profile) {
     return (
-      <div className="card" style={{ padding: "3rem", textAlign: "center" }}>
+      <div className="card loading-card">
         <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
         <div>Loading account profile...</div>
       </div>
     );
   }
+
+  const initials = (profile?.fullName || "User")
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const isDirty = fullName.trim() !== (profile?.fullName || "").trim();
 
   return (
     <div>
@@ -81,7 +91,7 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
         <div>
           <h1 className="page-title">Account Profile</h1>
           <p className="page-subtitle">
-            Manage your display name and review session security protections.
+            Manage your account identity and review active security protections.
           </p>
         </div>
       </div>
@@ -91,13 +101,35 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
         <div className="card">
           <div className="card-header-row">
             <div>
-              <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                <UserCheck size={18} color="#555B6E" />
+              <h3
+                className="card-title"
+                style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}
+              >
+                <UserCheck size={18} color="#0F766E" />
                 <span>Personal Details</span>
               </h3>
-              <p className="card-subtitle">Connected to GET / PUT /api/users/me</p>
+              <p className="card-subtitle">Verified account identity and profile details</p>
             </div>
-            <span className="badge badge-info">User #{profile?.id}</span>
+            {profile?.id && <span className="badge badge-info">Account #{profile.id}</span>}
+          </div>
+
+          <div className="profile-banner">
+            <div className="profile-avatar-lg">{initials || "U"}</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: "1rem", color: "var(--text-primary)" }}>
+                {profile?.fullName || "Account Holder"}
+              </div>
+              <div
+                style={{
+                  fontSize: "0.82rem",
+                  color: "var(--text-muted)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {profile?.email || ""}
+              </div>
+            </div>
           </div>
 
           {error && (
@@ -135,7 +167,7 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
                 disabled
               />
               <span className="form-hint">
-                Email identity is locked to protect ownership links and login credentials.
+                Your primary login email cannot be changed to preserve account integrity.
               </span>
             </div>
 
@@ -152,10 +184,25 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
               />
             </div>
 
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              <Check size={16} />
-              <span>{saving ? "Saving..." : "Update Full Name"}</span>
-            </button>
+            <div className="action-row">
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                <Check size={16} />
+                <span>{saving ? "Saving..." : "Update Full Name"}</span>
+              </button>
+              {isDirty && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setFullName(profile?.fullName || "");
+                    setFieldError("");
+                  }}
+                >
+                  <RotateCcw size={15} />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
           </form>
         </div>
 
@@ -163,20 +210,25 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
         <div className="card">
           <div className="card-header-row">
             <div>
-              <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                <ShieldCheck size={18} color="#89B0AE" />
-                <span>Session &amp; Data Protection</span>
+              <h3
+                className="card-title"
+                style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}
+              >
+                <ShieldCheck size={18} color="#0F766E" />
+                <span>Session &amp; Security Controls</span>
               </h3>
-              <p className="card-subtitle">Active server-side controls protecting this account</p>
+              <p className="card-subtitle">Active safeguards protecting your financial workspace</p>
             </div>
           </div>
 
           <div className="timeline-list">
             <div className="timeline-item">
               <div>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>BCrypt Credential Storage</div>
+                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>
+                  Encrypted Credential Storage
+                </div>
                 <div className="merchant-sub">
-                  Passwords are salted &amp; hashed via BCryptPasswordEncoder and never returned in DTOs.
+                  Your password is securely hashed with strong one-way salting and never exposed.
                 </div>
               </div>
               <span className="badge badge-success">ACTIVE</span>
@@ -184,19 +236,23 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
 
             <div className="timeline-item">
               <div>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>HttpOnly Cookie Session</div>
+                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>
+                  Protected Sign-In Session
+                </div>
                 <div className="merchant-sub">
-                  Server-side HttpSession rotates on login/register with a 30-minute idle timeout.
+                  Sessions rotate automatically upon login and expire after 30 minutes of inactivity.
                 </div>
               </div>
-              <span className="badge badge-success">ROTATED</span>
+              <span className="badge badge-success">PROTECTED</span>
             </div>
 
             <div className="timeline-item">
               <div>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>Per-Session CSRF Guard</div>
+                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>
+                  Request Forgery Safeguard
+                </div>
                 <div className="merchant-sub">
-                  Every POST, PUT, PATCH, and DELETE validates X-CSRF-TOKEN in constant time.
+                  Every account modification requires a verified session security token.
                 </div>
               </div>
               <span className="badge badge-success">ENFORCED</span>
@@ -204,12 +260,20 @@ export default function ProfilePage({ user, onUserUpdated, onSessionExpired, sho
 
             <div className="timeline-item">
               <div>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                  <Lock size={14} color="#555B6E" />
-                  <span>Ownership Isolation</span>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    fontSize: "0.88rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                  }}
+                >
+                  <Lock size={14} color="#0F766E" />
+                  <span>Private Account Isolation</span>
                 </div>
                 <div className="merchant-sub">
-                  All autopays, transactions, and reminders derive userId exclusively from HttpSession.
+                  Your mandates, transactions, and reminders remain strictly scoped to your account.
                 </div>
               </div>
               <span className="badge badge-info">VERIFIED</span>

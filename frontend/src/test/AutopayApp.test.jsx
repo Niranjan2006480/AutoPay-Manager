@@ -343,4 +343,60 @@ describe("Autopay Manager React UI Flows", () => {
     await waitFor(() => expect(api.logout).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("heading", { name: "Sign In" })).toBeInTheDocument();
   });
+
+  it("renders professional empty states with zero sample data when backend has no records", async () => {
+    api.getCurrentUser.mockResolvedValue(SAMPLE_USER);
+    api.getDashboardSummary.mockResolvedValue({
+      activeAutopaysCount: 0,
+      totalAutopaysCount: 0,
+      monthlyRecurringTotal: 0,
+      upcomingPaymentsCount: 0,
+      pendingRemindersCount: 0,
+      upcomingPayments: [],
+      recentReminders: [],
+    });
+    api.getAutopays.mockResolvedValue([]);
+    api.getAllTransactions.mockResolvedValue([]);
+    api.getReminders.mockResolvedValue([]);
+
+    renderAtRoute("/");
+
+    expect(
+      await screen.findByRole("heading", { name: /Add your first recurring autopay mandate/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("No active mandates to chart")).toBeInTheDocument();
+    expect(screen.getByText("No payment history recorded")).toBeInTheDocument();
+    expect(screen.getByText("No upcoming active payments")).toBeInTheDocument();
+    expect(screen.getByText("No scheduled reminders")).toBeInTheDocument();
+    expect(screen.queryByText("Netflix India")).not.toBeInTheDocument();
+  });
+
+  it("supports Dashboard chart view toggle, Login password toggle, and Reminder cancel confirmation", async () => {
+    api.getCurrentUser.mockRejectedValueOnce(new Error("Unauthorized"));
+    const user = userEvent.setup();
+    renderAtRoute("/login");
+
+    expect(await screen.findByRole("heading", { name: "Sign In" })).toBeInTheDocument();
+    const pwdInput = screen.getByLabelText("Password");
+    expect(pwdInput).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(pwdInput).toHaveAttribute("type", "text");
+
+    // Now test authenticated dashboard chart toggle and reminder cancel modal
+    api.getCurrentUser.mockResolvedValue(SAMPLE_USER);
+    api.cancelReminder.mockResolvedValue({ ...SAMPLE_REMINDERS[0], reminderStatus: "CANCELLED" });
+
+    renderAtRoute("/");
+    expect(await screen.findByText("Recurring Spend Allocation")).toBeInTheDocument();
+    const cycleTab = screen.getByRole("tab", { name: "Cycle" });
+    await user.click(cycleTab);
+    expect(cycleTab).toHaveAttribute("aria-selected", "true");
+
+    await user.click(screen.getByRole("link", { name: /^Reminders$/i }));
+    expect(await screen.findByRole("heading", { name: "Payment Reminders" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    const confirmModal = await screen.findByRole("dialog");
+    await user.click(within(confirmModal).getByRole("button", { name: /Yes, Cancel Reminder/i }));
+    await waitFor(() => expect(api.cancelReminder).toHaveBeenCalledWith(101));
+  });
 });

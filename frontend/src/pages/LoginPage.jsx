@@ -1,19 +1,22 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import BrandLogo from "../components/BrandLogo";
 import {
   AlertCircle,
   ArrowRight,
   BellRing,
   CalendarClock,
-  LockKeyhole,
+  Eye,
+  EyeOff,
+  ShieldCheck,
 } from "lucide-react";
 import { api } from "../api/apiClient";
+import BrandLogo from "../components/BrandLogo";
 
 export default function LoginPage({ onAuthSuccess, showToast }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -49,17 +52,17 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
 
   return (
     <div className="auth-page">
-      {/* Left Fintech Brand & Concept Showcase */}
+      {/* Left Brand Showcase */}
       <section className="auth-hero">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
             <BrandLogo size={46} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: "1.05rem", color: "#faf9f9" }}>
+              <div style={{ fontWeight: 700, fontSize: "1.06rem", color: "#F8FAFC" }}>
                 Autopay Manager
               </div>
-              <div style={{ fontSize: "0.75rem", color: "#bee3db" }}>
-                Personal Recurring Finance Control
+              <div style={{ fontSize: "0.76rem", color: "#5EEAD4", fontWeight: 600 }}>
+                Recurring Mandate &amp; Spend Control
               </div>
             </div>
           </div>
@@ -68,50 +71,58 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
             Stay ahead of every recurring debit before it leaves your account.
           </h1>
           <p className="auth-hero-copy">
-            Centralize UPI mandates, cards, and bank auto-debits in one place—with instant
-            monthly ₹ spend normalization, pause/resume control, and automated 9:00 AM IST
-            reminder alerts.
+            Centralize UPI mandates, cards, and bank auto-debits in one workspace with normalized
+            monthly spending insights, lifecycle controls, and automated reminder alerts.
           </p>
 
           <div className="auth-feature-list">
             <div className="auth-feature-item">
-              <CalendarClock size={18} color="#BEE3DB" />
-              <span>Tracks Weekly, Monthly, Quarterly &amp; Yearly mandates in normalized ₹/month</span>
+              <span className="auth-feature-icon">
+                <CalendarClock size={18} />
+              </span>
+              <div>
+                <div style={{ fontWeight: 600, marginBottom: "0.15rem" }}>
+                  Unified Cycle Normalization
+                </div>
+                <div style={{ fontSize: "0.81rem", color: "#CBD5E1" }}>
+                  Converts weekly, monthly, quarterly, and annual mandates into clear monthly INR totals.
+                </div>
+              </div>
             </div>
+
             <div className="auth-feature-item">
-              <BellRing size={18} color="#FFD6BA" />
-              <span>Automatic 7-day, 1-day &amp; Payment-day alerts managed daily at 9:00 AM IST</span>
+              <span className="auth-feature-icon">
+                <BellRing size={18} />
+              </span>
+              <div>
+                <div style={{ fontWeight: 600, marginBottom: "0.15rem" }}>
+                  Scheduled 9:00 AM IST Alerts
+                </div>
+                <div style={{ fontSize: "0.81rem", color: "#CBD5E1" }}>
+                  Generates 7-day, 1-day, and payment-day reminders automatically for active mandates.
+                </div>
+              </div>
             </div>
+
             <div className="auth-feature-item">
-              <LockKeyhole size={18} color="#BEE3DB" />
-              <span>BCrypt password hashing, HttpOnly sessions &amp; per-session CSRF protection</span>
+              <span className="auth-feature-icon">
+                <ShieldCheck size={18} />
+              </span>
+              <div>
+                <div style={{ fontWeight: 600, marginBottom: "0.15rem" }}>
+                  Private Account Isolation
+                </div>
+                <div style={{ fontSize: "0.81rem", color: "#CBD5E1" }}>
+                  Protected sign-in sessions keep your recurring mandates and ledger strictly private.
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mandate-preview-card" style={{ marginBottom: 0 }}>
-          <div className="mandate-chip-row">
-            <span className="mandate-kicker">SAMPLE MANDATE FLOW</span>
-            <span className="badge badge-success">
-              <span className="badge-dot" />
-              ACTIVE
-            </span>
-          </div>
-          <div className="mandate-merchant">Smart Recurring Vault</div>
-          <div className="mandate-amount-row">
-            <span className="mandate-amount num">₹1,499.00</span>
-            <span className="mandate-cycle">/ Monthly Mandate</span>
-          </div>
-          <div className="mandate-meta-grid">
-            <div>
-              <div className="mandate-meta-label">REMINDER SCHEDULE</div>
-              <div>T-7d • T-1d • Due Day</div>
-            </div>
-            <div>
-              <div className="mandate-meta-label">LIFECYCLE CONTROL</div>
-              <div>Pause • Resume • Ledger</div>
-            </div>
-          </div>
+        <div className="auth-hero-footer">
+          <ShieldCheck size={16} color="#5EEAD4" />
+          <span>Encrypted credentials and protected session authentication</span>
         </div>
       </section>
 
@@ -121,14 +132,15 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
           <div className="auth-top-brand">
             <BrandLogo size={38} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#3d4354" }}>
+              <div style={{ fontWeight: 700, fontSize: "0.96rem", color: "#0F172A" }}>
                 Autopay Manager
               </div>
-              <div style={{ fontSize: "0.72rem", color: "#6c7386" }}>
-                Smart Mandate Control
+              <div style={{ fontSize: "0.73rem", color: "#64748B", fontWeight: 500 }}>
+                Recurring Finance Workspace
               </div>
             </div>
           </div>
+
           <h2 className="auth-title">Sign In</h2>
           <p className="auth-subtitle">Access your Autopay Manager workspace.</p>
 
@@ -148,7 +160,7 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
                 id="login-email"
                 type="email"
                 className="form-input"
-                placeholder="you@example.com"
+                placeholder="Enter your email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -161,16 +173,26 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
               <label className="form-label" htmlFor="login-password">
                 Password
               </label>
-              <input
-                id="login-password"
-                type="password"
-                className="form-input"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <div className="input-with-toggle">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  className="form-input"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="input-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
             </div>
 
