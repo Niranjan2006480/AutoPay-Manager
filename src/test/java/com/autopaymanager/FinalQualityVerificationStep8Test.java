@@ -11,12 +11,15 @@ import com.autopaymanager.repository.UserRepository;
 import com.autopaymanager.service.AutopayService;
 import com.autopaymanager.service.ReminderScheduler;
 import com.autopaymanager.service.ReminderService;
+import com.autopaymanager.service.RestAuthSessionService;
+import com.autopaymanager.service.RestCsrfService;
 import com.autopaymanager.service.UserService;
-import com.autopaymanager.service.UserSessionService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -50,7 +53,10 @@ public class FinalQualityVerificationStep8Test {
     private ReminderRepository reminderRepository;
 
     @Autowired
-    private UserSessionService userSessionService;
+    private RestAuthSessionService restAuthSessionService;
+
+    @Autowired
+    private RestCsrfService restCsrfService;
 
     @Autowired
     private ReminderScheduler reminderScheduler;
@@ -100,18 +106,17 @@ public class FinalQualityVerificationStep8Test {
         Optional<User> unknownUserLogin = userService.authenticateUser("nonexistent@domain.com", rawPassword);
         Assertions.assertFalse(unknownUserLogin.isPresent(), "Non-existent user must fail authentication");
 
-        // 6. Session management & logout
-        com.vaadin.flow.server.VaadinSession mockSession = org.mockito.Mockito.mock(com.vaadin.flow.server.VaadinSession.class);
-        com.vaadin.flow.server.VaadinSession.setCurrent(mockSession);
-        org.mockito.Mockito.when(mockSession.getAttribute("LOGGED_IN_USER_ID")).thenReturn(registered.getId());
+        // 6. Session management & logout via HttpSession
+        MockHttpServletRequest loginReq = new MockHttpServletRequest();
+        String rotatedCsrf = restAuthSessionService.loginUser(loginReq, registered.getId());
+        Assertions.assertNotNull(rotatedCsrf);
+        Assertions.assertEquals(registered.getId(), restAuthSessionService.getRequiredAuthenticatedUserId(loginReq));
+        Assertions.assertTrue(restCsrfService.generateToken().length() > 0);
 
-        Assertions.assertTrue(userSessionService.isLoggedIn(), "Session must report logged in");
-        Assertions.assertEquals(registered.getId(), userSessionService.getLoggedInUserId());
-
-        userSessionService.logout();
-        org.mockito.Mockito.verify(mockSession).setAttribute("LOGGED_IN_USER_ID", null);
-        org.mockito.Mockito.verify(mockSession).close();
-        com.vaadin.flow.server.VaadinSession.setCurrent(null);
+        MockHttpSession activeSession = (MockHttpSession) loginReq.getSession(false);
+        Assertions.assertNotNull(activeSession);
+        restAuthSessionService.logout(loginReq);
+        Assertions.assertTrue(activeSession.isInvalid(), "Logout must invalidate HttpSession");
     }
 
     // =========================================================================

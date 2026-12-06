@@ -17,6 +17,10 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * JPA Entity mapped to the 'reminders' table in MySQL.
+ * Stores scheduled pre-payment alerts (7 days before, 1 day before, and payment day) for an Autopay.
+ */
 @Entity
 @Table(name = "reminders")
 public class Reminder {
@@ -42,6 +46,7 @@ public class Reminder {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // Foreign key 'autopay_id' references autopays(id). Kept LAZY and fetched via @EntityGraph for safe DTO mapping.
     @NotNull(message = "Autopay is required")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "autopay_id", nullable = false)

@@ -20,7 +20,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 /**
  * Centralized exception handler for all REST controllers.
  * Converts application exceptions and validation failures into consistent JSON ErrorResponse payloads
- * without interfering with Vaadin Flow UI views.
+ * without interfering with React SPA static page forwarding.
  */
 // @RestControllerAdvice intercepts exceptions thrown by @RestController classes and serializes responses as JSON.
 @RestControllerAdvice(annotations = RestController.class)

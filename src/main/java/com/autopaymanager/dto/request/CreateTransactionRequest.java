@@ -1,0 +1,77 @@
+package com.autopaymanager.dto.request;
+
+import com.autopaymanager.entity.TransactionStatus;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Request body used when recording a new payment transaction from the React UI (POST /api/transactions).
+ */
+public class CreateTransactionRequest {
+
+    @NotNull(message = "Autopay ID is required")
+    private Long autopayId;
+
+    @NotNull(message = "Amount is required")
+    @Positive(message = "Amount must be greater than zero")
+    @Digits(integer = 8, fraction = 2, message = "Amount must have at most 8 digits and 2 decimal places")
+    private BigDecimal amount;
+
+    // Optional in the JSON body; if left null, the service sets today's date automatically.
+    private LocalDate transactionDate;
+
+    @NotNull(message = "Transaction status is required")
+    private TransactionStatus transactionStatus;
+
+    @NotBlank(message = "Transaction reference is required")
+    @Size(max = 255, message = "Transaction reference must not exceed 255 characters")
+    private String transactionReference;
+
+    public CreateTransactionRequest() {
+    }
+
+    public Long getAutopayId() {
+        return autopayId;
+    }
+
+    public void setAutopayId(Long autopayId) {
+        this.autopayId = autopayId;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public LocalDate getTransactionDate() {
+        return transactionDate;
+    }
+
+    public void setTransactionDate(LocalDate transactionDate) {
+        this.transactionDate = transactionDate;
+    }
+
+    public TransactionStatus getTransactionStatus() {
+        return transactionStatus;
+    }
+
+    public void setTransactionStatus(TransactionStatus transactionStatus) {
+        this.transactionStatus = transactionStatus;
+    }
+
+    public String getTransactionReference() {
+        return transactionReference;
+    }
+
+    public void setTransactionReference(String transactionReference) {
+        this.transactionReference = transactionReference;
+    }
+}

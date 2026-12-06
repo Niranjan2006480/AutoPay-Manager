@@ -17,6 +17,10 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/**
+ * JPA Entity mapped to the 'payment_transactions' table in MySQL.
+ * Records each payment event linked to a parent Autopay (many transactions -> one autopay).
+ */
 @Entity
 @Table(name = "payment_transactions")
 public class PaymentTransaction {
@@ -43,6 +47,7 @@ public class PaymentTransaction {
     @Column(name = "transaction_reference", nullable = false)
     private String transactionReference;
 
+    // Foreign key 'autopay_id' references autopays(id). Kept LAZY and fetched via @EntityGraph in repository queries.
     @NotNull(message = "Autopay is required")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "autopay_id", nullable = false)

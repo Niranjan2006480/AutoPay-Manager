@@ -16,7 +16,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * Spring MVC interceptor enforcing session-bound CSRF token validation for state-changing
- * REST API requests under /api/** while leaving GET, HEAD, OPTIONS, and Vaadin routes unaffected.
+ * REST API requests under /api/** while leaving GET, HEAD, OPTIONS, and React SPA routes unaffected.
  */
 // @Component registers this interceptor so WebMvcConfig can inject and map it to /api/**.
 @Component

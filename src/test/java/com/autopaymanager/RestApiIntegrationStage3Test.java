@@ -440,4 +440,112 @@ public class RestApiIntegrationStage3Test {
                         .header(RestCsrfService.CSRF_HEADER_NAME, ownerAuth.csrfToken()))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    public void testTransactionCreateAndUserListEndpointsPreserveNextPaymentDate() throws Exception {
+        long ts = System.currentTimeMillis();
+        SessionWithCsrf ownerAuth = registerAndLoginSession("Pay Owner", "pay_owner_" + ts + "@example.com", "Pass@123");
+        SessionWithCsrf strangerAuth = registerAndLoginSession("Pay Stranger", "pay_stranger_" + ts + "@example.com", "Pass@123");
+
+        LocalDate initialNextDate = LocalDate.now().plusDays(15);
+        CreateAutopayRequest createReq = new CreateAutopayRequest();
+        createReq.setMerchantName("JioFiber Home");
+        createReq.setAmount(new BigDecimal("999.00"));
+        createReq.setBillingCycle(BillingCycle.MONTHLY);
+        createReq.setNextPaymentDate(initialNextDate);
+        createReq.setPaymentMethod("UPI");
+
+        MvcResult createResult = mockMvc.perform(post("/api/autopays")
+                        .session(ownerAuth.session())
+                        .header(RestCsrfService.CSRF_HEADER_NAME, ownerAuth.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createReq)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long autopayId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // 1. Unauthenticated / missing CSRF rejected
+        mockMvc.perform(get("/api/transactions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/transactions")
+                        .session(ownerAuth.session())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+
+        // 2. Stranger cannot record a transaction on owner's autopay (403)
+        String strangerTxJson = """
+                {
+                  "autopayId": %d,
+                  "amount": 999.00,
+                  "transactionDate": "%s",
+                  "transactionStatus": "SUCCESSFUL",
+                  "transactionReference": "TXN-STRANGER-%d"
+                }
+                """.formatted(autopayId, LocalDate.now(), ts);
+        mockMvc.perform(post("/api/transactions")
+                        .session(strangerAuth.session())
+                        .header(RestCsrfService.CSRF_HEADER_NAME, strangerAuth.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(strangerTxJson))
+                .andExpect(status().isForbidden());
+
+        // 3. FAILED transaction does NOT update lastPaymentDate
+        LocalDate failedDate = LocalDate.now().minusDays(2);
+        String failedTxJson = """
+                {
+                  "autopayId": %d,
+                  "amount": 999.00,
+                  "transactionDate": "%s",
+                  "transactionStatus": "FAILED",
+                  "transactionReference": "TXN-FAIL-%d"
+                }
+                """.formatted(autopayId, failedDate, ts);
+        mockMvc.perform(post("/api/transactions")
+                        .session(ownerAuth.session())
+                        .header(RestCsrfService.CSRF_HEADER_NAME, ownerAuth.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(failedTxJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.transactionStatus").value("FAILED"));
+
+        mockMvc.perform(get("/api/autopays/{id}", autopayId).session(ownerAuth.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastPaymentDate").isEmpty())
+                .andExpect(jsonPath("$.nextPaymentDate").value(initialNextDate.toString()));
+
+        // 4. SUCCESSFUL transaction updates ONLY lastPaymentDate and leaves nextPaymentDate unchanged
+        LocalDate paidDate = LocalDate.now();
+        String successTxJson = """
+                {
+                  "autopayId": %d,
+                  "amount": 999.00,
+                  "transactionDate": "%s",
+                  "transactionStatus": "SUCCESSFUL",
+                  "transactionReference": "TXN-OK-%d"
+                }
+                """.formatted(autopayId, paidDate, ts);
+        mockMvc.perform(post("/api/transactions")
+                        .session(ownerAuth.session())
+                        .header(RestCsrfService.CSRF_HEADER_NAME, ownerAuth.csrfToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(successTxJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.merchantName").value("JioFiber Home"))
+                .andExpect(jsonPath("$.transactionStatus").value("SUCCESSFUL"));
+
+        mockMvc.perform(get("/api/autopays/{id}", autopayId).session(ownerAuth.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastPaymentDate").value(paidDate.toString()))
+                .andExpect(jsonPath("$.nextPaymentDate").value(initialNextDate.toString()));
+
+        // 5. GET /api/transactions returns both transactions for owner and 0 for stranger
+        mockMvc.perform(get("/api/transactions").session(ownerAuth.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(get("/api/transactions").session(strangerAuth.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }

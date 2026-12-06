@@ -1,0 +1,176 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { api, clearCsrfToken } from "./api/apiClient";
+import AppLayout from "./components/AppLayout";
+import Toast from "./components/Toast";
+import AddAutopayPage from "./pages/AddAutopayPage";
+import AutopaysPage from "./pages/AutopaysPage";
+import DashboardPage from "./pages/DashboardPage";
+import LoginPage from "./pages/LoginPage";
+import ProfilePage from "./pages/ProfilePage";
+import RegisterPage from "./pages/RegisterPage";
+import RemindersPage from "./pages/RemindersPage";
+import TransactionsPage from "./pages/TransactionsPage";
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = useCallback((message, type = "info") => {
+    setToast({ message, type, id: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Check if an authenticated HttpSession cookie already exists on startup
+  useEffect(() => {
+    let active = true;
+    async function restoreSession() {
+      try {
+        await api.getCsrf();
+        const currentUser = await api.getCurrentUser();
+        if (active) setUser(currentUser);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setAuthChecked(true);
+      }
+    }
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    setUser(null);
+    clearCsrfToken();
+    showToast("Your session has expired. Please sign in again.", "error");
+  }, [showToast]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      clearCsrfToken();
+    }
+    setUser(null);
+    showToast("You have been signed out safely.", "info");
+  }, [showToast]);
+
+  if (!authChecked) {
+    return (
+      <div className="loading-screen">
+        <div className="spinner" />
+        <div>Initializing secure session...</div>
+      </div>
+    );
+  }
+
+  const renderProtected = (element) => {
+    if (!user) {
+      return <Navigate to="/login" replace />;
+    }
+    return (
+      <AppLayout user={user} onLogout={handleLogout}>
+        {element}
+      </AppLayout>
+    );
+  };
+
+  return (
+    <>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate to="/" replace />
+            ) : (
+              <LoginPage onAuthSuccess={setUser} showToast={showToast} />
+            )
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            user ? (
+              <Navigate to="/" replace />
+            ) : (
+              <RegisterPage onAuthSuccess={setUser} showToast={showToast} />
+            )
+          }
+        />
+
+        <Route
+          path="/"
+          element={renderProtected(
+            <DashboardPage
+              user={user}
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route path="/dashboard" element={<Navigate to="/" replace />} />
+
+        <Route
+          path="/autopays"
+          element={renderProtected(
+            <AutopaysPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/autopays/new"
+          element={renderProtected(
+            <AddAutopayPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/transactions"
+          element={renderProtected(
+            <TransactionsPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/reminders"
+          element={renderProtected(
+            <RemindersPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/profile"
+          element={renderProtected(
+            <ProfilePage
+              user={user}
+              onUserUpdated={setUser}
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+
+        <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
+      </Routes>
+    </>
+  );
+}

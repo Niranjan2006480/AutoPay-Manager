@@ -5,7 +5,6 @@ import com.autopaymanager.dto.request.CreateAutopayRequest;
 import com.autopaymanager.dto.request.RegisterRequest;
 import com.autopaymanager.entity.BillingCycle;
 import com.autopaymanager.service.RestCsrfService;
-import com.autopaymanager.service.UserSessionService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -58,9 +57,6 @@ public class Stage4CorsSecurityTest {
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
-
-    @Autowired
-    private UserSessionService userSessionService;
 
     @Test
     public void testAllowedOriginPreflightMethodsHeadersAndCredentials() throws Exception {
@@ -129,7 +125,7 @@ public class Stage4CorsSecurityTest {
     }
 
     @Test
-    public void testCrossOriginRequestsPreserveCsrfSessionAuthAndVaadinIsolation() throws Exception {
+    public void testCrossOriginRequestsPreserveCsrfSessionAuthAndSpaIsolation() throws Exception {
         // 8. Allowed cross-origin request without CSRF token must still fail CSRF validation (403)
         mockMvc.perform(post("/api/auth/login")
                         .header(HttpHeaders.ORIGIN, TRUSTED_ORIGIN)
@@ -194,28 +190,16 @@ public class Stage4CorsSecurityTest {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, TRUSTED_ORIGIN))
                 .andExpect(jsonPath("$.length()").value(1));
 
-        // 10. Vaadin routes remain unaffected (CORS mapping is scoped exclusively to /api/**)
+        // 10. Static and React SPA routes remain unaffected (CORS mapping is scoped exclusively to /api/**)
         CorsConfigurationSource corsSource = handlerMapping.getCorsConfigurationSource();
         Assertions.assertInstanceOf(UrlBasedCorsConfigurationSource.class, corsSource);
         Map<String, CorsConfiguration> corsConfigs = ((UrlBasedCorsConfigurationSource) corsSource).getCorsConfigurations();
         Assertions.assertTrue(corsConfigs.containsKey("/api/**"), "CORS mapping must cover /api/**");
-        Assertions.assertFalse(corsConfigs.containsKey("/**"), "CORS mapping must not broadly cover /** / Vaadin routes");
+        Assertions.assertFalse(corsConfigs.containsKey("/**"), "CORS mapping must not broadly cover /** / SPA routes");
 
         CorsConfiguration apiCors = corsConfigs.get("/api/**");
         Assertions.assertEquals(List.of(TRUSTED_ORIGIN), apiCors.getAllowedOrigins());
         Assertions.assertEquals(Boolean.TRUE, apiCors.getAllowCredentials());
         Assertions.assertEquals(List.of("Content-Type", "Accept", "X-CSRF-TOKEN"), apiCors.getAllowedHeaders());
-
-        // Vaadin session service remains intact
-        com.vaadin.flow.server.VaadinSession mockVaadin =
-                org.mockito.Mockito.mock(com.vaadin.flow.server.VaadinSession.class);
-        com.vaadin.flow.server.VaadinSession.setCurrent(mockVaadin);
-        try {
-            org.mockito.Mockito.when(mockVaadin.getAttribute("LOGGED_IN_USER_ID")).thenReturn(77L);
-            Assertions.assertTrue(userSessionService.isLoggedIn());
-            Assertions.assertEquals(77L, userSessionService.getLoggedInUserId());
-        } finally {
-            com.vaadin.flow.server.VaadinSession.setCurrent(null);
-        }
     }
 }

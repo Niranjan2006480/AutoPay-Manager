@@ -61,7 +61,7 @@ public class CorsConfig implements WebMvcConfigurer {
     }
 
     /**
-     * Applies strict CORS rules exclusively to /api/** so Vaadin routes remain unaffected.
+     * Applies strict CORS rules exclusively to /api/** so static React SPA assets remain unaffected.
      *
      * @param registry Spring MVC CorsRegistry
      */

@@ -7,7 +7,6 @@ import com.autopaymanager.dto.request.RegisterRequest;
 import com.autopaymanager.dto.request.UpdateUserProfileRequest;
 import com.autopaymanager.entity.BillingCycle;
 import com.autopaymanager.service.RestCsrfService;
-import com.autopaymanager.service.UserSessionService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -52,9 +51,6 @@ public class Stage4CsrfProtectionTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private UserSessionService userSessionService;
 
     @Autowired
     private List<HandlerMapping> handlerMappings;
@@ -258,7 +254,7 @@ public class Stage4CsrfProtectionTest {
     }
 
     @Test
-    public void testVaadinRoutesRemainUnaffectedByApiCsrfInterceptor() throws Exception {
+    public void testStaticAndSpaRoutesRemainUnaffectedByApiCsrfInterceptor() throws Exception {
         // 15. Verify CsrfProtectionInterceptor is attached to /api/** routes
         MockHttpServletRequest apiPost = new MockHttpServletRequest("POST", "/api/autopays");
         ServletRequestPathUtils.parseAndCache(apiPost);
@@ -273,28 +269,20 @@ public class Stage4CsrfProtectionTest {
         Assertions.assertTrue(apiHasCsrfInterceptor,
                 "/api/** routes must include CsrfProtectionInterceptor");
 
-        // Verify Vaadin routes (/login, /register, /dashboard, /?v-r=uidl, /VAADIN/**) do NOT include CsrfProtectionInterceptor
-        String[] vaadinPaths = {"/login", "/register", "/dashboard", "/autopays", "/?v-r=uidl", "/VAADIN/push"};
-        for (String vaadinPath : vaadinPaths) {
-            MockHttpServletRequest vaadinPost = new MockHttpServletRequest("POST", vaadinPath);
-            ServletRequestPathUtils.parseAndCache(vaadinPost);
+        // Verify SPA/static routes (/, /login, /register, /dashboard, /autopays, /index.html) do NOT include CsrfProtectionInterceptor
+        String[] spaPaths = {"/", "/login", "/register", "/dashboard", "/autopays", "/index.html"};
+        for (String spaPath : spaPaths) {
+            MockHttpServletRequest spaReq = new MockHttpServletRequest("GET", spaPath);
+            ServletRequestPathUtils.parseAndCache(spaReq);
             for (HandlerMapping mapping : handlerMappings) {
-                HandlerExecutionChain chain = mapping.getHandler(vaadinPost);
+                HandlerExecutionChain chain = mapping.getHandler(spaReq);
                 if (chain != null) {
                     boolean intercepted = chain.getInterceptorList().stream()
                             .anyMatch(CsrfProtectionInterceptor.class::isInstance);
                     Assertions.assertFalse(intercepted,
-                            "Vaadin route " + vaadinPath + " must not be intercepted by CsrfProtectionInterceptor");
+                            "SPA route " + spaPath + " must not be intercepted by CsrfProtectionInterceptor");
                 }
             }
         }
-
-        // Verify Vaadin's UserSessionService remains intact
-        com.vaadin.flow.server.VaadinSession mockVaadin = org.mockito.Mockito.mock(com.vaadin.flow.server.VaadinSession.class);
-        com.vaadin.flow.server.VaadinSession.setCurrent(mockVaadin);
-        org.mockito.Mockito.when(mockVaadin.getAttribute("LOGGED_IN_USER_ID")).thenReturn(99L);
-        Assertions.assertTrue(userSessionService.isLoggedIn());
-        Assertions.assertEquals(99L, userSessionService.getLoggedInUserId());
-        com.vaadin.flow.server.VaadinSession.setCurrent(null);
     }
 }

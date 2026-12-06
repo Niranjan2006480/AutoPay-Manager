@@ -4,7 +4,6 @@ import com.autopaymanager.dto.request.LoginRequest;
 import com.autopaymanager.dto.request.RegisterRequest;
 import com.autopaymanager.service.RestAuthSessionService;
 import com.autopaymanager.service.RestCsrfService;
-import com.autopaymanager.service.UserSessionService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
@@ -51,9 +50,6 @@ public class Stage4SessionSecurityTest {
 
     @Autowired
     private RestAuthSessionService restAuthSessionService;
-
-    @Autowired
-    private UserSessionService userSessionService;
 
     private record SessionCsrf(MockHttpSession session, String csrfToken) {
     }
@@ -229,24 +225,19 @@ public class Stage4SessionSecurityTest {
     }
 
     @Test
-    public void testVaadinUserSessionServiceRemainsFunctional() {
-        // 13. Vaadin UserSessionService remains functional
-        com.vaadin.flow.server.VaadinSession mockVaadin =
-                org.mockito.Mockito.mock(com.vaadin.flow.server.VaadinSession.class);
-        com.vaadin.flow.server.VaadinSession.setCurrent(mockVaadin);
-        try {
-            userSessionService.setLoggedInUser(42L);
-            org.mockito.Mockito.verify(mockVaadin).setAttribute("LOGGED_IN_USER_ID", 42L);
+    public void testRestAuthSessionServiceRejectsNullsAndHandlesRepeatedLogout() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> restAuthSessionService.loginUser(null, 42L));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> restAuthSessionService.loginUser(new MockHttpServletRequest(), null));
 
-            org.mockito.Mockito.when(mockVaadin.getAttribute("LOGGED_IN_USER_ID")).thenReturn(42L);
-            Assertions.assertTrue(userSessionService.isLoggedIn());
-            Assertions.assertEquals(42L, userSessionService.getLoggedInUserId());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        restAuthSessionService.loginUser(request, 42L);
+        Assertions.assertEquals(42L, restAuthSessionService.getRequiredAuthenticatedUserId(request));
 
-            userSessionService.logout();
-            org.mockito.Mockito.verify(mockVaadin).setAttribute("LOGGED_IN_USER_ID", null);
-            org.mockito.Mockito.verify(mockVaadin).close();
-        } finally {
-            com.vaadin.flow.server.VaadinSession.setCurrent(null);
-        }
+        restAuthSessionService.logout(request);
+        Assertions.assertDoesNotThrow(() -> restAuthSessionService.logout(request));
+        Assertions.assertThrows(com.autopaymanager.exception.AuthenticationRequiredException.class,
+                () -> restAuthSessionService.getRequiredAuthenticatedUserId(request));
     }
 }

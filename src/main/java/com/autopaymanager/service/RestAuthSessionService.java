@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Manages authenticated user identity in server-side HttpSession for REST API endpoints.
- * Keeps Vaadin's UserSessionService untouched while ensuring REST controllers never
- * trust a client-supplied userId as proof of identity.
+ * Ensures controllers resolve userId from the verified HttpSession and never trust a
+ * client-supplied userId in query parameters or request JSON bodies.
  */
 // @Service registers this session helper as a Spring-managed bean.
 @Service

@@ -19,6 +19,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * JPA Entity mapped to the 'autopays' table in MySQL.
+ * Represents a recurring payment mandate owned by a single User (many autopays -> one user).
+ */
 @Entity
 @Table(name = "autopays")
 public class Autopay {
@@ -60,6 +64,8 @@ public class Autopay {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // Foreign key 'user_id' links each autopay to its owner in 'users'.
+    // FetchType.LAZY avoids loading User unnecessarily; repository @EntityGraph loads it when needed.
     @NotNull(message = "User is required")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

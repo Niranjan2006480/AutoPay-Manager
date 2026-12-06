@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Configures Spring MVC interceptors for REST API routes.
- * Scopes CSRF protection strictly to /api/** so Vaadin routes and static assets remain unaffected.
+ * Scopes CSRF protection strictly to /api/** so React SPA routes and static assets remain unaffected.
  */
 // @Configuration registers this Spring MVC configuration bean.
 @Configuration

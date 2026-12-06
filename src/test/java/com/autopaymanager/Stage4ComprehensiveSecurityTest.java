@@ -20,7 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
  * Stage 4 Task 4F Comprehensive Live-HTTP Security Verification Suite.
  * Boots real embedded Tomcat on a random port against isolated autopay_manager_test
  * and tests actual HTTP cookies, CSRF rotation, CORS preflight, ownership isolation,
- * input validation, 405/400 error handling, error sanitization, and Vaadin route availability.
+ * input validation, 405/400 error handling, error sanitization, and React SPA route availability.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -128,22 +128,23 @@ public class Stage4ComprehensiveSecurityTest {
     }
 
     @Test
-    public void testLiveHttpEndToEndSecurityFlowsAndVaadinCompatibility() throws Exception {
+    public void testLiveHttpEndToEndSecurityFlowsAndSpaCompatibility() throws Exception {
         long ts = System.currentTimeMillis();
         String emailA = "live_a_" + ts + "@example.com";
         String emailB = "live_b_" + ts + "@example.com";
         String password = "Password@123";
 
-        // 1. Live Vaadin routes load cleanly alongside REST APIs
-        HttpResponse<String> vaadinLoginResp = httpClient.send(
+        // 1. Live React SPA routes load cleanly alongside REST APIs
+        HttpResponse<String> spaLoginResp = httpClient.send(
                 HttpRequest.newBuilder().uri(URI.create(baseUrl("/login"))).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
-        Assertions.assertEquals(200, vaadinLoginResp.statusCode());
+        Assertions.assertEquals(200, spaLoginResp.statusCode());
+        Assertions.assertTrue(spaLoginResp.body().contains("<div id=\"root\"></div>"));
 
-        HttpResponse<String> vaadinDashResp = httpClient.send(
+        HttpResponse<String> spaDashResp = httpClient.send(
                 HttpRequest.newBuilder().uri(URI.create(baseUrl("/dashboard"))).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
-        Assertions.assertEquals(200, vaadinDashResp.statusCode());
+        Assertions.assertEquals(200, spaDashResp.statusCode());
 
         // 2. Live CORS preflight (trusted origin allowed without CSRF; untrusted origin rejected)
         HttpResponse<String> trustedPreflight = httpClient.send(

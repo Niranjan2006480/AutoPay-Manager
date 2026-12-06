@@ -1,5 +1,6 @@
 package com.autopaymanager.service;
 
+import com.autopaymanager.dto.request.CreateTransactionRequest;
 import com.autopaymanager.dto.response.PaymentTransactionResponse;
 import com.autopaymanager.entity.Autopay;
 import com.autopaymanager.entity.PaymentTransaction;
@@ -10,27 +11,31 @@ import com.autopaymanager.repository.AutopayRepository;
 import com.autopaymanager.repository.PaymentTransactionRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Service class for recording and reading autopay payment transactions.
+ * All operations enforce user ownership through the linked Autopay record.
+ */
 @Service
 public class PaymentTransactionService {
 
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final AutopayRepository autopayRepository;
 
-    // Constructor injection
     public PaymentTransactionService(PaymentTransactionRepository paymentTransactionRepository,
-                                   AutopayRepository autopayRepository) {
+                                     AutopayRepository autopayRepository) {
         this.paymentTransactionRepository = paymentTransactionRepository;
         this.autopayRepository = autopayRepository;
     }
 
     /**
-     * Adds a transaction for an autopay.
-     * Verifies user ownership, validates amount, saves transaction, and updates lastPaymentDate if successful.
+     * Saves a payment transaction after checking autopay existence and user ownership.
+     * When status is SUCCESSFUL, updates ONLY autopay.lastPaymentDate and intentionally
+     * leaves autopay.nextPaymentDate unchanged.
      */
     @Transactional
     public PaymentTransaction addTransaction(Long autopayId, Long userId, PaymentTransaction transaction) {
@@ -41,27 +46,30 @@ public class PaymentTransactionService {
         Autopay autopay = autopayRepository.findById(autopayId)
                 .orElseThrow(() -> new ResourceNotFoundException("Autopay not found with id: " + autopayId));
 
-        // Verify that the autopay belongs to the given user
         if (!autopay.getUser().getId().equals(userId)) {
             throw new UnauthorizedAccessException("Unauthorized: Autopay does not belong to user id: " + userId);
         }
 
-        // Validate amount
         if (transaction.getAmount() == null || transaction.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Transaction amount must be greater than zero");
         }
+        if (transaction.getTransactionStatus() == null) {
+            throw new IllegalArgumentException("Transaction status is required");
+        }
+        if (transaction.getTransactionReference() == null || transaction.getTransactionReference().isBlank()) {
+            throw new IllegalArgumentException("Transaction reference is required");
+        }
 
-        // Default transaction date to today if not provided
         if (transaction.getTransactionDate() == null) {
             transaction.setTransactionDate(LocalDate.now());
         }
 
-        // Assign autopay relationship
+        transaction.setTransactionReference(transaction.getTransactionReference().trim());
         transaction.setAutopay(autopay);
 
         PaymentTransaction savedTransaction = paymentTransactionRepository.save(transaction);
 
-        // If the transaction is SUCCESSFUL, update autopay's lastPaymentDate
+        // Rule: update lastPaymentDate on success, without shifting nextPaymentDate automatically.
         if (savedTransaction.getTransactionStatus() == TransactionStatus.SUCCESSFUL) {
             autopay.setLastPaymentDate(savedTransaction.getTransactionDate());
             autopayRepository.save(autopay);
@@ -71,7 +79,26 @@ public class PaymentTransactionService {
     }
 
     /**
-     * Returns transactions for an autopay ordered newest first.
+     * Records a new payment transaction submitted via REST API and returns its response DTO.
+     */
+    @Transactional
+    public PaymentTransactionResponse addTransactionDto(CreateTransactionRequest request, Long userId) {
+        if (request == null) {
+            throw new IllegalArgumentException("Transaction request body cannot be null");
+        }
+
+        PaymentTransaction transaction = new PaymentTransaction();
+        transaction.setAmount(request.getAmount());
+        transaction.setTransactionDate(request.getTransactionDate());
+        transaction.setTransactionStatus(request.getTransactionStatus());
+        transaction.setTransactionReference(request.getTransactionReference());
+
+        PaymentTransaction saved = addTransaction(request.getAutopayId(), userId, transaction);
+        return PaymentTransactionResponse.fromEntity(saved);
+    }
+
+    /**
+     * Returns raw transaction entities for an autopay ordered newest first.
      */
     @Transactional(readOnly = true)
     public List<PaymentTransaction> getTransactionsByAutopayId(Long autopayId) {
@@ -82,7 +109,20 @@ public class PaymentTransactionService {
     }
 
     /**
-     * Returns transaction DTOs for an autopay after verifying that the autopay belongs to userId.
+     * Returns all payment transactions belonging to the logged-in user across every autopay.
+     */
+    @Transactional(readOnly = true)
+    public List<PaymentTransactionResponse> getAllTransactionsForUser(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        List<PaymentTransaction> transactions =
+                paymentTransactionRepository.findByAutopayUserIdOrderByTransactionDateDescIdDesc(userId);
+        return toResponseList(transactions);
+    }
+
+    /**
+     * Returns transaction DTOs for a single autopay after checking ownership.
      */
     @Transactional(readOnly = true)
     public List<PaymentTransactionResponse> getTransactionsByAutopayIdForUser(Long autopayId, Long userId) {
@@ -97,13 +137,13 @@ public class PaymentTransactionService {
             throw new UnauthorizedAccessException("Unauthorized: Autopay does not belong to user id: " + userId);
         }
 
-        return paymentTransactionRepository.findByAutopayIdOrderByTransactionDateDesc(autopayId).stream()
-                .map(PaymentTransactionResponse::fromEntity)
-                .collect(Collectors.toList());
+        List<PaymentTransaction> transactions =
+                paymentTransactionRepository.findByAutopayIdOrderByTransactionDateDesc(autopayId);
+        return toResponseList(transactions);
     }
 
     /**
-     * Retrieves a single transaction DTO by ID after verifying ownership through its associated autopay.
+     * Returns one transaction DTO by ID after checking ownership through its autopay.
      */
     @Transactional(readOnly = true)
     public PaymentTransactionResponse getTransactionByIdForUser(Long transactionId, Long userId) {
@@ -120,5 +160,13 @@ public class PaymentTransactionService {
         }
 
         return PaymentTransactionResponse.fromEntity(transaction);
+    }
+
+    private List<PaymentTransactionResponse> toResponseList(List<PaymentTransaction> transactions) {
+        List<PaymentTransactionResponse> responses = new ArrayList<>();
+        for (PaymentTransaction transaction : transactions) {
+            responses.add(PaymentTransactionResponse.fromEntity(transaction));
+        }
+        return responses;
     }
 }
