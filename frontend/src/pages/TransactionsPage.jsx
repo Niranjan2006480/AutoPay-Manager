@@ -188,6 +188,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
     <div>
       <div className="page-header">
         <div>
+          <div className="page-eyebrow">Debit History</div>
           <h1 className="page-title">Payment Transaction Ledger</h1>
           <p className="page-subtitle">
             Complete ₹ debit ledger across your mandates, plus manual payment logging.
@@ -196,7 +197,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
         <div className="header-actions">
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary btn-pill"
             onClick={openRecordModal}
             disabled={autopays.length === 0}
           >
@@ -212,7 +213,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           <div className="kpi-hero-rupee">
             <CheckCircle2 size={28} />
           </div>
-          <div>
+          <div className="kpi-hero-body">
             <div className="kpi-label">Successful Payments Volume</div>
             <div className="kpi-value num">{formatINR(successfulTotal)}</div>
             <div className="kpi-foot">{counts.SUCCESSFUL} settled transaction(s) in current view</div>
@@ -233,7 +234,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
         <div className="kpi-card">
           <div className="kpi-top">
             <span className="kpi-label">Failed Attempts</span>
-            <span className="kpi-icon kpi-icon-slate">
+            <span className="kpi-icon kpi-icon-danger">
               <XCircle size={18} />
             </span>
           </div>
@@ -275,7 +276,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           </select>
 
           <div className="search-box">
-            <Search size={16} color="#555B6E" />
+            <Search size={16} />
             <input
               type="text"
               placeholder="Search reference or merchant..."
@@ -287,10 +288,10 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
       </div>
 
       {/* Transactions Table */}
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+      <div className="card card-flush">
         {loading ? (
-          <div style={{ padding: "3rem", textAlign: "center" }}>
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
+          <div className="card-loading">
+            <div className="spinner" />
             <div>Loading payment history...</div>
           </div>
         ) : filteredTransactions.length === 0 ? (
@@ -298,7 +299,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             <div className="empty-icon">
               <ReceiptIndianRupee size={24} />
             </div>
-            <h3 style={{ margin: "0 0 0.35rem", color: "#3d4354" }}>No Payment Transactions Yet</h3>
+            <h3>No Payment Transactions Yet</h3>
             <p style={{ margin: "0 0 1.1rem", fontSize: "0.9rem" }}>
               {autopays.length === 0
                 ? "Add an autopay mandate first before recording payment transactions."

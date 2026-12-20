@@ -84,6 +84,7 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
     <div>
       <div className="page-header">
         <div>
+          <div className="page-eyebrow">Alert Schedule</div>
           <h1 className="page-title">Payment Reminders</h1>
           <p className="page-subtitle">
             Automated pre-debit alerts scheduled 7 days, 1 day, and on payment day.
@@ -124,7 +125,7 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
         </div>
 
         <div className="search-box">
-          <Search size={16} color="#555B6E" />
+          <Search size={16} />
           <input
             type="text"
             placeholder="Filter by merchant name..."
@@ -134,10 +135,10 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+      <div className="card card-flush">
         {loading ? (
-          <div style={{ padding: "3rem", textAlign: "center" }}>
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
+          <div className="card-loading">
+            <div className="spinner" />
             <div>Loading reminder alerts...</div>
           </div>
         ) : filteredReminders.length === 0 ? (
@@ -145,7 +146,7 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
             <div className="empty-icon">
               <BellOff size={24} />
             </div>
-            <h3 style={{ margin: "0 0 0.35rem", color: "#3d4354" }}>No Reminders Found</h3>
+            <h3>No Reminders Found</h3>
             <p style={{ margin: 0, fontSize: "0.9rem" }}>
               {statusFilter === "PENDING"
                 ? "No pending reminders scheduled right now. Active mandates automatically generate 7d, 1d, and due-day alerts."
@@ -179,8 +180,8 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
                       </td>
                       <td>{formatDateDisplay(rem.reminderDate)}</td>
                       <td>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                          <BellRing size={13} color="#89B0AE" />
+                        <span className="inline-icon-label">
+                          <BellRing size={13} className="text-accent" />
                           {rem.daysBefore === 0
                             ? "Payment Day"
                             : `${rem.daysBefore} day(s) before`}

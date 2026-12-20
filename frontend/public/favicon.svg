@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect x="10" y="10" width="108" height="108" rx="28" fill="#FAF9F9" fill-opacity="0.72" stroke="#89B0AE" stroke-width="12"/>
-  <!-- Warm peach counter highlight matching uploaded APM mark -->
-  <path d="M41 72 C46 53, 57 44, 67 44 C76 44, 80 51, 79 59 C78 67, 68 72, 54 73 Z" fill="#FFD6BA" fill-opacity="0.88"/>
-  <!-- Stylized APM monogram in Independence (#555B6E) -->
-  <path d="M27 84 L48 45 C52 38, 60 35, 67 35 C76 35, 81 42, 80 52 C79 62, 70 68, 56 69 L39 70" stroke="#555B6E" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M51 58 L51 84" stroke="#555B6E" stroke-width="10.5" stroke-linecap="round"/>
-  <path d="M67 57 L67 84" stroke="#555B6E" stroke-width="10.5" stroke-linecap="round"/>
-  <path d="M84 84 L84 48 L96 68 L108 42 L108 84" stroke="#555B6E" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="#33205E" />
+  <rect x="16" y="16" width="96" height="96" rx="24" fill="#FFFFFF" fill-opacity="0.06" stroke="#7651C9" stroke-width="4" />
+  <path d="M41 72 C46 53, 57 44, 67 44 C76 44, 80 51, 79 59 C78 67, 68 72, 54 73 Z" fill="#7651C9" fill-opacity="0.55" />
+  <path d="M27 84 L48 45 C52 38, 60 35, 67 35 C76 35, 81 42, 80 52 C79 62, 70 68, 56 69 L39 70" stroke="#FFFFFF" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M51 58 L51 84" stroke="#FFFFFF" stroke-width="10.5" stroke-linecap="round" />
+  <path d="M67 57 L67 84" stroke="#FFFFFF" stroke-width="10.5" stroke-linecap="round" />
+  <path d="M84 84 L84 48 L96 68 L108 42 L108 84" stroke="#DCD2F5" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

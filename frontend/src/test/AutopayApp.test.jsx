@@ -137,7 +137,7 @@ describe("Autopay Manager React UI Flows", () => {
     api.getReminders.mockResolvedValue(SAMPLE_REMINDERS);
   });
 
-  it("shows Login page when unauthenticated, logs in cleanly, and displays ₹ KPIs on Dashboard", async () => {
+  it("shows public Home page for guests at /, navigates to Login with animated journey, and displays ₹ KPIs on Dashboard after sign in", async () => {
     api.getCurrentUser.mockRejectedValueOnce(new Error("Unauthorized"));
     api.login.mockResolvedValueOnce({
       message: "Login successful",
@@ -148,14 +148,30 @@ describe("Autopay Manager React UI Flows", () => {
     const user = userEvent.setup();
     renderAtRoute("/");
 
+    // Public Home page renders for guests
+    expect(
+      await screen.findByRole("heading", {
+        name: /Every recurring payment, calmly under your control/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/₹1,499\.00/)).not.toBeInTheDocument();
+
+    // Navigate from Home page to Login page
+    const signInLinks = screen.getAllByRole("link", { name: /^Sign In$/i });
+    await user.click(signInLinks[0]);
+
     expect(await screen.findByRole("heading", { name: "Sign In" })).toBeInTheDocument();
+    expect(screen.queryByText(/SAMPLE MANDATE FLOW/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/₹1,499\.00/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create Mandate/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Manage Mandates/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Email Address"), "ananya@example.com");
     await user.type(screen.getByLabelText("Password"), "Pass@123");
     await user.click(screen.getByRole("button", { name: /Sign In to Dashboard/i }));
 
     await waitFor(() => expect(api.login).toHaveBeenCalledTimes(1));
-    expect(screen.getByLabelText("Autopay Manager APM Logo")).toBeInTheDocument();
+    expect(screen.getAllByAltText("Autopay Manager").length).toBeGreaterThan(0);
     expect(
       await screen.findByRole("heading", { name: /Welcome back, Ananya/i })
     ).toBeInTheDocument();
@@ -326,8 +342,13 @@ describe("Autopay Manager React UI Flows", () => {
     await user.click(screen.getByRole("button", { name: /Mark Sent/i }));
     await waitFor(() => expect(api.markReminderSent).toHaveBeenCalledWith(101));
 
-    // Navigate via sidebar link to Profile
-    await user.click(screen.getByRole("link", { name: /^Profile$/i }));
+    // Open notification bell popover to verify live pending reminder preview
+    await user.click(screen.getByRole("button", { name: /Notifications \(1 pending reminders\)/i }));
+    expect(await screen.findByRole("menu", { name: /Pending reminders/i })).toBeInTheDocument();
+
+    // Navigate via circular profile avatar dropdown to Profile
+    await user.click(screen.getByRole("button", { name: /Open profile menu/i }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Profile$/i }));
     expect(await screen.findByRole("heading", { name: "Account Profile" })).toBeInTheDocument();
 
     const nameInput = screen.getByLabelText("Full Name");
@@ -338,8 +359,9 @@ describe("Autopay Manager React UI Flows", () => {
       expect(api.updateProfile).toHaveBeenCalledWith({ fullName: "Ananya R Sharma" })
     );
 
-    // Sign out redirects cleanly back to Login
-    await user.click(screen.getByRole("button", { name: /Sign Out/i }));
+    // Sign out via profile avatar dropdown redirects cleanly back to Login
+    await user.click(screen.getByRole("button", { name: /Open profile menu/i }));
+    await user.click(await screen.findByRole("menuitem", { name: /Sign Out/i }));
     await waitFor(() => expect(api.logout).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("heading", { name: "Sign In" })).toBeInTheDocument();
   });

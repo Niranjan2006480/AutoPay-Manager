@@ -103,13 +103,14 @@ export default function AddAutopayPage({ onSessionExpired, showToast }) {
     <div>
       <div className="page-header">
         <div>
+          <div className="page-eyebrow">Mandate Setup</div>
           <h1 className="page-title">Create New Autopay Mandate</h1>
           <p className="page-subtitle">
             Configure recurring billing details and preview the automated reminder schedule.
           </p>
         </div>
         <div className="header-actions">
-          <Link to="/autopays" className="btn btn-secondary">
+          <Link to="/autopays" className="btn btn-secondary btn-pill">
             <ArrowLeft size={16} />
             <span>Back to My Autopays</span>
           </Link>
@@ -295,8 +296,8 @@ export default function AddAutopayPage({ onSessionExpired, showToast }) {
               </div>
               <div>
                 <div className="mandate-meta-label">ALERT ENGINE</div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  <ShieldCheck size={13} color="#BEE3DB" /> 9:00 AM IST
+                <div className="inline-icon-label">
+                  <ShieldCheck size={13} className="text-mist" /> 9:00 AM IST
                 </div>
               </div>
             </div>
@@ -305,8 +306,8 @@ export default function AddAutopayPage({ onSessionExpired, showToast }) {
           <div className="card">
             <div className="card-header-row" style={{ marginBottom: "0.75rem" }}>
               <div>
-                <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                  <BellRing size={16} color="#555B6E" />
+                <h3 className="card-title inline-icon-label">
+                  <BellRing size={16} className="text-accent" />
                   <span>Auto-Generated Reminders</span>
                 </h3>
                 <p className="card-subtitle">
@@ -319,8 +320,8 @@ export default function AddAutopayPage({ onSessionExpired, showToast }) {
               {reminderMilestones.map((m) => (
                 <div className="timeline-item" key={m.daysBefore}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: "0.86rem" }}>{m.label}</div>
-                    <div style={{ fontSize: "0.76rem", color: "#6c7386" }}>
+                    <div className="merchant-name">{m.label}</div>
+                    <div className="merchant-sub">
                       {formatDateDisplay(m.dateIso)}
                     </div>
                   </div>

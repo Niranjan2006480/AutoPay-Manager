@@ -69,17 +69,9 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
     <div className="auth-page">
       <section className="auth-hero">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
-            <BrandLogo size={46} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: "1.05rem", color: "#faf9f9" }}>
-                Autopay Manager
-              </div>
-              <div style={{ fontSize: "0.75rem", color: "#bee3db" }}>
-                Smart Mandate Vault
-              </div>
-            </div>
-          </div>
+          <Link to="/" className="auth-hero-brand auth-hero-brand-link" aria-label="Autopay Manager home">
+            <BrandLogo variant="full" size={42} surface="dark" />
+          </Link>
 
           <h1 className="auth-hero-title">
             Build full visibility over your recurring bills in seconds.
@@ -91,17 +83,17 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
 
           <div className="auth-feature-list">
             <div className="auth-feature-item">
-              <WalletCards size={18} color="#BEE3DB" />
+              <WalletCards size={18} className="auth-feature-icon" />
               <span>Track UPI, Credit Card, Debit Card &amp; Bank Account mandates together</span>
             </div>
             <div className="auth-feature-item">
-              <CheckCircle2 size={18} color="#FFD6BA" />
+              <CheckCircle2 size={18} className="auth-feature-icon" />
               <span>Pause active autopays anytime to automatically suspend pending alerts</span>
             </div>
           </div>
         </div>
 
-        <div style={{ fontSize: "0.82rem", color: "#bee3db" }}>
+        <div className="fs-sm text-mist">
           Secured with server-side HttpSession rotation, BCrypt hashing, and X-CSRF-TOKEN checks.
         </div>
       </section>
@@ -109,15 +101,7 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
       <section className="auth-form-side">
         <div className="auth-card">
           <div className="auth-top-brand">
-            <BrandLogo size={38} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#3d4354" }}>
-                Autopay Manager
-              </div>
-              <div style={{ fontSize: "0.72rem", color: "#6c7386" }}>
-                Smart Mandate Control
-              </div>
-            </div>
+            <BrandLogo variant="full" size={40} />
           </div>
           <h2 className="auth-title">Create Account</h2>
           <p className="auth-subtitle">Start managing your recurring ₹ commitments.</p>
@@ -201,8 +185,7 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ width: "100%", marginTop: "0.5rem", padding: "0.72rem" }}
+              className="btn btn-primary btn-pill auth-submit-btn"
               disabled={submitting}
             >
               <span>{submitting ? "Creating account..." : "Create Account"}</span>

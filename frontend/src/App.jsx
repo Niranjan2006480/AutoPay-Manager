@@ -6,6 +6,7 @@ import Toast from "./components/Toast";
 import AddAutopayPage from "./pages/AddAutopayPage";
 import AutopaysPage from "./pages/AutopaysPage";
 import DashboardPage from "./pages/DashboardPage";
+import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
@@ -111,15 +112,24 @@ export default function App() {
 
         <Route
           path="/"
-          element={renderProtected(
-            <DashboardPage
-              user={user}
-              onSessionExpired={handleSessionExpired}
-              showToast={showToast}
-            />
-          )}
+          element={
+            user ? (
+              renderProtected(
+                <DashboardPage
+                  user={user}
+                  onSessionExpired={handleSessionExpired}
+                  showToast={showToast}
+                />
+              )
+            ) : (
+              <HomePage />
+            )
+          }
         />
-        <Route path="/dashboard" element={<Navigate to="/" replace />} />
+        <Route
+          path="/dashboard"
+          element={<Navigate to={user ? "/" : "/login"} replace />}
+        />
 
         <Route
           path="/autopays"
@@ -169,7 +179,7 @@ export default function App() {
           )}
         />
 
-        <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   );

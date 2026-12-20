@@ -6,6 +6,8 @@ import {
   CalendarClock,
   CheckCircle2,
   IndianRupee,
+  PlusCircle,
+  ReceiptIndianRupee,
 } from "lucide-react";
 import { api } from "../api/apiClient";
 import PaymentMethodBadge from "../components/PaymentMethodBadge";
@@ -17,7 +19,8 @@ import {
   toMonthlyEquivalent,
 } from "../utils/formatters";
 
-export default function DashboardPage({ onSessionExpired, showToast }) {
+export default function DashboardPage({ user, onSessionExpired, showToast }) {
+  const firstName = (user?.fullName || "there").trim().split(/\s+/)[0];
   const [summary, setSummary] = useState(null);
   const [autopays, setAutopays] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -85,8 +88,8 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
 
   if (loading) {
     return (
-      <div className="card" style={{ padding: "3rem", textAlign: "center" }}>
-        <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
+      <div className="card card-loading">
+        <div className="spinner" />
         <div>Loading your live financial overview...</div>
       </div>
     );
@@ -94,13 +97,37 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
 
   return (
     <div>
+      {/* Editorial Welcome Header */}
+      <div className="page-header dash-stagger" style={{ "--stagger": 0 }}>
+        <div>
+          <div className="page-eyebrow">
+            <span className="hero-live-dot" aria-hidden="true" />
+            <span>Financial Overview</span>
+          </div>
+          <h1 className="page-title">Welcome back, {firstName}</h1>
+          <p className="page-subtitle">
+            Monitor active recurring commitments, upcoming debits, and scheduled pre-debit alerts at a glance.
+          </p>
+        </div>
+        <div className="header-actions">
+          <Link to="/transactions" className="btn btn-secondary btn-pill">
+            <ReceiptIndianRupee size={16} />
+            <span>Record Payment</span>
+          </Link>
+          <Link to="/autopays/new" className="btn btn-primary btn-pill">
+            <PlusCircle size={16} />
+            <span>New Mandate</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Top Bento Row: Hero Monthly Recurring Load + Upcoming Active Debits + Active Mandates */}
       <div className="bento-top-grid">
-        <div className="kpi-card kpi-card-hero">
-          <div className="kpi-hero-rupee">
+        <div className="kpi-card kpi-card-hero dash-stagger" style={{ "--stagger": 1 }}>
+          <div className="kpi-hero-rupee kpi-hero-float">
             <IndianRupee size={30} strokeWidth={2.4} />
           </div>
-          <div>
+          <div className="kpi-hero-body">
             <div className="kpi-label">Monthly Recurring Load</div>
             <div className="kpi-value num">{formatINR(summary?.monthlyRecurringTotal)}</div>
             <div className="kpi-foot">
@@ -109,7 +136,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card dash-stagger" style={{ "--stagger": 2 }}>
           <div className="kpi-top">
             <span className="kpi-label">Upcoming Active Debits</span>
             <span className="kpi-icon kpi-icon-teal">
@@ -120,7 +147,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
           <div className="kpi-foot">Active subscriptions scheduled from today onward.</div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card dash-stagger" style={{ "--stagger": 3 }}>
           <div className="kpi-top">
             <span className="kpi-label">Active Mandates</span>
             <span className="kpi-icon kpi-icon-mint">
@@ -136,7 +163,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
 
       {/* Middle Bento Row: Pending Reminders + Monthly Burn by Cycle + Funding Channel Exposure */}
       <div className="bento-mid-grid">
-        <div className="kpi-card">
+        <div className="kpi-card dash-stagger" style={{ "--stagger": 4 }}>
           <div className="kpi-top">
             <span className="kpi-label">Pending Reminders</span>
             <span className="kpi-icon kpi-icon-peach">
@@ -147,7 +174,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
           <div className="kpi-foot">Dispatched daily at 9:00 AM IST.</div>
         </div>
 
-        <div className="card">
+        <div className="card card-interactive dash-stagger" style={{ "--stagger": 5 }}>
           <div className="card-header-row" style={{ marginBottom: "0.75rem" }}>
             <div>
               <h3 className="card-title">Monthly Burn by Billing Cycle</h3>
@@ -184,7 +211,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
           )}
         </div>
 
-        <div className="card">
+        <div className="card card-interactive dash-stagger" style={{ "--stagger": 6 }}>
           <div className="card-header-row" style={{ marginBottom: "0.75rem" }}>
             <div>
               <h3 className="card-title">Funding Channel Exposure</h3>
@@ -223,7 +250,7 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
       </div>
 
       {/* Bottom Bento Row: Upcoming Active Payments + Scheduled Alert Queue */}
-      <div className="two-col">
+      <div className="two-col dash-stagger" style={{ "--stagger": 7 }}>
         <div className="card">
           <div className="card-header-row">
             <div>
@@ -294,8 +321,8 @@ export default function DashboardPage({ onSessionExpired, showToast }) {
               {summary.recentReminders.map((rem) => (
                 <div className="timeline-item" key={rem.id}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{rem.merchantName}</div>
-                    <div style={{ fontSize: "0.78rem", color: "#6c7386" }}>
+                    <div className="merchant-name">{rem.merchantName}</div>
+                    <div className="merchant-sub">
                       {formatDateDisplay(rem.reminderDate)} •{" "}
                       {rem.daysBefore === 0 ? "Payment Day" : `${rem.daysBefore} day(s) before`} •{" "}
                       <span className="num">{formatINR(rem.amount)}</span>

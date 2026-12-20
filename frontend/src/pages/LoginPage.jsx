@@ -1,13 +1,8 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import BrandLogo from "../components/BrandLogo";
-import {
-  AlertCircle,
-  ArrowRight,
-  BellRing,
-  CalendarClock,
-  LockKeyhole,
-} from "lucide-react";
+import RecurringJourneyVisual from "../components/RecurringJourneyVisual";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import { api } from "../api/apiClient";
 
 export default function LoginPage({ onAuthSuccess, showToast }) {
@@ -49,85 +44,33 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
 
   return (
     <div className="auth-page">
-      {/* Left Fintech Brand & Concept Showcase */}
+      {/* Left Animated Fintech Journey Showcase */}
       <section className="auth-hero">
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
-            <BrandLogo size={46} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: "1.05rem", color: "#faf9f9" }}>
-                Autopay Manager
-              </div>
-              <div style={{ fontSize: "0.75rem", color: "#bee3db" }}>
-                Personal Recurring Finance Control
-              </div>
-            </div>
-          </div>
+        <div className="auth-ambient-orb auth-ambient-orb-1" aria-hidden="true" />
+        <div className="auth-ambient-orb auth-ambient-orb-2" aria-hidden="true" />
+
+        <div className="auth-hero-top">
+          <Link to="/" className="auth-hero-brand auth-hero-brand-link" aria-label="Autopay Manager home">
+            <BrandLogo variant="full" size={42} surface="dark" />
+          </Link>
 
           <h1 className="auth-hero-title">
             Stay ahead of every recurring debit before it leaves your account.
           </h1>
           <p className="auth-hero-copy">
-            Centralize UPI mandates, cards, and bank auto-debits in one place—with instant
-            monthly ₹ spend normalization, pause/resume control, and automated 9:00 AM IST
-            reminder alerts.
+            Centralize UPI mandates, cards, and bank auto-debits in one calm workspace—with
+            cycle normalization, smart reminders, and full lifecycle control.
           </p>
-
-          <div className="auth-feature-list">
-            <div className="auth-feature-item">
-              <CalendarClock size={18} color="#BEE3DB" />
-              <span>Tracks Weekly, Monthly, Quarterly &amp; Yearly mandates in normalized ₹/month</span>
-            </div>
-            <div className="auth-feature-item">
-              <BellRing size={18} color="#FFD6BA" />
-              <span>Automatic 7-day, 1-day &amp; Payment-day alerts managed daily at 9:00 AM IST</span>
-            </div>
-            <div className="auth-feature-item">
-              <LockKeyhole size={18} color="#BEE3DB" />
-              <span>BCrypt password hashing, HttpOnly sessions &amp; per-session CSRF protection</span>
-            </div>
-          </div>
         </div>
 
-        <div className="mandate-preview-card" style={{ marginBottom: 0 }}>
-          <div className="mandate-chip-row">
-            <span className="mandate-kicker">SAMPLE MANDATE FLOW</span>
-            <span className="badge badge-success">
-              <span className="badge-dot" />
-              ACTIVE
-            </span>
-          </div>
-          <div className="mandate-merchant">Smart Recurring Vault</div>
-          <div className="mandate-amount-row">
-            <span className="mandate-amount num">₹1,499.00</span>
-            <span className="mandate-cycle">/ Monthly Mandate</span>
-          </div>
-          <div className="mandate-meta-grid">
-            <div>
-              <div className="mandate-meta-label">REMINDER SCHEDULE</div>
-              <div>T-7d • T-1d • Due Day</div>
-            </div>
-            <div>
-              <div className="mandate-meta-label">LIFECYCLE CONTROL</div>
-              <div>Pause • Resume • Ledger</div>
-            </div>
-          </div>
-        </div>
+        <RecurringJourneyVisual variant="login" />
       </section>
 
       {/* Right Sign-In Form */}
       <section className="auth-form-side">
         <div className="auth-card">
           <div className="auth-top-brand">
-            <BrandLogo size={38} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#3d4354" }}>
-                Autopay Manager
-              </div>
-              <div style={{ fontSize: "0.72rem", color: "#6c7386" }}>
-                Smart Mandate Control
-              </div>
-            </div>
+            <BrandLogo variant="full" size={40} />
           </div>
           <h2 className="auth-title">Sign In</h2>
           <p className="auth-subtitle">Access your Autopay Manager workspace.</p>
@@ -176,8 +119,7 @@ export default function LoginPage({ onAuthSuccess, showToast }) {
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ width: "100%", marginTop: "0.5rem", padding: "0.72rem" }}
+              className="btn btn-primary btn-pill auth-submit-btn"
               disabled={submitting}
             >
               <span>{submitting ? "Signing in..." : "Sign In to Dashboard"}</span>

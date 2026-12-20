@@ -263,19 +263,18 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
     <div>
       <div className="page-header">
         <div>
+          <div className="page-eyebrow">Mandates Portfolio</div>
           <h1 className="page-title">My Autopays</h1>
           <p className="page-subtitle">
             Manage mandate lifecycle states, edit terms, record ₹ payments, and track monthly equivalents.
           </p>
         </div>
         <div className="header-actions">
-          <div className="card" style={{ padding: "0.45rem 0.9rem", borderRadius: "999px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#6c7386", marginRight: "0.4rem" }}>
-              Active monthly shown:
-            </span>
+          <div className="summary-pill">
+            <span>Active monthly shown:</span>
             <strong className="num">{formatINR(activeMonthlyVisible)}/mo</strong>
           </div>
-          <Link to="/autopays/new" className="btn btn-primary">
+          <Link to="/autopays/new" className="btn btn-primary btn-pill">
             <PlusCircle size={16} />
             <span>Add Autopay</span>
           </Link>
@@ -299,7 +298,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         </div>
 
         <div className="search-box">
-          <Search size={16} color="#555B6E" />
+          <Search size={16} />
           <input
             type="text"
             placeholder="Search merchant or payment mode..."
@@ -309,10 +308,10 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+      <div className="card card-flush">
         {loading ? (
-          <div style={{ padding: "3rem", textAlign: "center" }}>
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
+          <div className="card-loading">
+            <div className="spinner" />
             <div>Loading mandates...</div>
           </div>
         ) : filteredAutopays.length === 0 ? (
@@ -320,7 +319,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
             <div className="empty-icon">
               <CreditCard size={24} />
             </div>
-            <h3 style={{ margin: "0 0 0.35rem", color: "#3d4354" }}>No Mandates Found</h3>
+            <h3>No Mandates Found</h3>
             <p style={{ margin: "0 0 1.1rem", fontSize: "0.9rem" }}>
               {autopays.length === 0
                 ? "Create your first recurring subscription or utility mandate to start tracking ₹ debits."
@@ -569,7 +568,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         subtitle={cancellingAutopay?.merchantName}
         width="460px"
       >
-        <p style={{ margin: "0 0 1rem", color: "#555B6E", lineHeight: 1.55, fontSize: "0.92rem" }}>
+        <p className="text-secondary fs-md" style={{ margin: "0 0 1rem", lineHeight: 1.55 }}>
           Are you sure you want to cancel <strong>{cancellingAutopay?.merchantName}</strong> (
           <strong className="num">{formatINR(cancellingAutopay?.amount)}</strong>)?
         </p>

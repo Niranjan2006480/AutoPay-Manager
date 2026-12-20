@@ -1,52 +1,71 @@
 import React from "react";
 
 /**
- * Clean vector version of the APM rounded-square monogram logo (#89B0AE frame,
- * #555B6E APM lettering, and subtle #FFD6BA counter highlight) with transparent background.
+ * Official AutoPay Manager brand mark rendered from the provided high-resolution PNG assets.
+ * - variant="full": complete logo lockup (emblem + AutoPay Manager wordmark) for spacious areas.
+ * - variant="emblem": compact emblem-only icon for tight spaces, mobile navbars, and hubs.
+ * - surface="dark": wraps the mark in a crisp white pill/tile to preserve contrast on Royal Purple backgrounds.
  */
-export default function BrandLogo({ size = 40 }) {
+export default function BrandLogo({
+  variant = "emblem",
+  size = 40,
+  surface = "light",
+  responsive = false,
+  className = "",
+}) {
+  const isFull = variant === "full";
+  const surfaceClass = surface === "dark" ? "brand-logo-on-dark" : "";
+
+  if (responsive) {
+    return (
+      <span
+        className={`brand-logo-frame brand-logo-responsive ${surfaceClass} ${className}`.trim()}
+      >
+        <img
+          src="/brand/autopay-logo-full.png"
+          alt="Autopay Manager"
+          className="brand-logo-img brand-logo-full brand-show-desktop"
+          style={{ height: `${size}px` }}
+          draggable="false"
+        />
+        <img
+          src="/brand/autopay-emblem.png"
+          alt="Autopay Manager"
+          className="brand-logo-img brand-logo-emblem brand-show-mobile"
+          style={{ width: `${size}px`, height: `${size}px` }}
+          draggable="false"
+        />
+      </span>
+    );
+  }
+
+  const src = isFull ? "/brand/autopay-logo-full.png" : "/brand/autopay-emblem.png";
+  const imgClass = isFull ? "brand-logo-full" : "brand-logo-emblem";
+  const imgStyle = isFull
+    ? { height: `${size}px` }
+    : { width: `${size}px`, height: `${size}px` };
+
+  if (surface === "dark") {
+    return (
+      <span className={`brand-logo-frame brand-logo-on-dark ${className}`.trim()}>
+        <img
+          src={src}
+          alt="Autopay Manager"
+          className={`brand-logo-img ${imgClass}`}
+          style={imgStyle}
+          draggable="false"
+        />
+      </span>
+    );
+  }
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 128 128"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-label="Autopay Manager APM Logo"
-      style={{ flexShrink: 0, display: "block" }}
-    >
-      <rect
-        x="10"
-        y="10"
-        width="108"
-        height="108"
-        rx="28"
-        fill="#FAF9F9"
-        fillOpacity="0.82"
-        stroke="#89B0AE"
-        strokeWidth="12"
-      />
-      <path
-        d="M41 72 C46 53, 57 44, 67 44 C76 44, 80 51, 79 59 C78 67, 68 72, 54 73 Z"
-        fill="#FFD6BA"
-        fillOpacity="0.88"
-      />
-      <path
-        d="M27 84 L48 45 C52 38, 60 35, 67 35 C76 35, 81 42, 80 52 C79 62, 70 68, 56 69 L39 70"
-        stroke="#555B6E"
-        strokeWidth="10.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M51 58 L51 84" stroke="#555B6E" strokeWidth="10.5" strokeLinecap="round" />
-      <path d="M67 57 L67 84" stroke="#555B6E" strokeWidth="10.5" strokeLinecap="round" />
-      <path
-        d="M84 84 L84 48 L96 68 L108 42 L108 84"
-        stroke="#555B6E"
-        strokeWidth="10.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img
+      src={src}
+      alt="Autopay Manager"
+      className={`brand-logo-img ${imgClass} ${className}`.trim()}
+      style={imgStyle}
+      draggable="false"
+    />
   );
 }
