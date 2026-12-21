@@ -59,6 +59,7 @@ export function formatDateDisplay(isoDate) {
   if (!isoDate) {
     return "—";
   }
+  // Handle YYYY-MM-DD cleanly without timezone shift
   const parts = String(isoDate).split("T")[0].split("-");
   if (parts.length !== 3) {
     return isoDate;
@@ -74,14 +75,6 @@ export function formatDateDisplay(isoDate) {
   });
 }
 
-export function formatMonthLabel(yyyyMm) {
-  if (!yyyyMm || !yyyyMm.includes("-")) return yyyyMm || "";
-  const [yearStr, monthStr] = yyyyMm.split("-");
-  const dateObj = new Date(Number(yearStr), Number(monthStr) - 1, 1);
-  if (Number.isNaN(dateObj.getTime())) return yyyyMm;
-  return dateObj.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
-}
-
 export function getTodayIsoDate() {
   const now = new Date();
   const year = now.getFullYear();
@@ -90,31 +83,9 @@ export function getTodayIsoDate() {
   return `${year}-${month}-${day}`;
 }
 
-export function getDaysUntilDate(isoDate) {
-  if (!isoDate) return null;
-  const parts = String(isoDate).split("T")[0].split("-");
-  if (parts.length !== 3) return null;
-  const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  if (Number.isNaN(target.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  target.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
-export function formatDueBadge(isoDate) {
-  const days = getDaysUntilDate(isoDate);
-  if (days === null) return null;
-  if (days < 0) return { label: `Overdue ${Math.abs(days)}d`, tone: "danger" };
-  if (days === 0) return { label: "Due Today", tone: "warning" };
-  if (days === 1) return { label: "Tomorrow", tone: "warning" };
-  if (days <= 7) return { label: `In ${days} days`, tone: "info" };
-  return { label: `In ${days} days`, tone: "neutral" };
-}
-
 /**
  * Computes the 3 reminder milestone dates (7 days before, 1 day before, and Payment Day)
- * matching backend reminder scheduling rules for UI preview.
+ * matching ReminderService.createDefaultReminders rules for UI preview.
  */
 export function previewReminderMilestones(nextPaymentDateIso) {
   if (!nextPaymentDateIso) {
@@ -156,37 +127,4 @@ export function generateTransactionReference() {
   const d = String(now.getDate()).padStart(2, "0");
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `TXN-${y}${m}${d}-${rand}`;
-}
-
-function escapeCsvCell(value) {
-  const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
-export function exportTransactionsCsv(transactions) {
-  if (!Array.isArray(transactions) || transactions.length === 0) {
-    return;
-  }
-  const headers = ["Reference ID", "Merchant", "Mandate ID", "Amount (INR)", "Date", "Status"];
-  const rows = transactions.map((tx) => [
-    escapeCsvCell(tx.transactionReference),
-    escapeCsvCell(tx.merchantName),
-    escapeCsvCell(tx.autopayId),
-    escapeCsvCell(Number(tx.amount || 0).toFixed(2)),
-    escapeCsvCell(tx.transactionDate || ""),
-    escapeCsvCell(tx.transactionStatus || ""),
-  ]);
-  const csvContent = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.join(","))].join(
-    "\r\n"
-  );
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `autopay-transactions-${getTodayIsoDate()}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

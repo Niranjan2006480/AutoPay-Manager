@@ -9,7 +9,7 @@ export default function Toast({ toast, onDismiss }) {
     variant === "success" ? CheckCircle2 : variant === "error" ? AlertCircle : Info;
 
   return (
-    <div className={`toast toast-${variant}`} role="status" aria-live="polite">
+    <div className={`toast toast-${variant}`} role="status">
       <Icon size={18} className="toast-icon" />
       <span className="toast-text">{toast.message}</span>
       <button

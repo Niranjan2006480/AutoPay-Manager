@@ -1,18 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  BellOff,
-  BellRing,
-  CheckCircle2,
-  Clock,
-  Search,
-  XCircle,
-} from "lucide-react";
+import { BellOff, BellRing, CheckCircle2, Clock, Search, XCircle } from "lucide-react";
 import { api } from "../api/apiClient";
-import EmptyState from "../components/EmptyState";
-import Modal from "../components/Modal";
 import StatusBadge from "../components/StatusBadge";
-import { formatDateDisplay, formatDueBadge, formatINR } from "../utils/formatters";
+import { formatDateDisplay, formatINR } from "../utils/formatters";
 
 export default function RemindersPage({ onSessionExpired, showToast }) {
   const [reminders, setReminders] = useState([]);
@@ -20,7 +10,6 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const [searchQuery, setSearchQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
-  const [cancellingReminder, setCancellingReminder] = useState(null);
 
   const loadReminders = useCallback(async () => {
     setLoading(true);
@@ -52,12 +41,6 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
     [reminders]
   );
 
-  const pendingAlertAmount = useMemo(() => {
-    return reminders
-      .filter((r) => r.reminderStatus === "PENDING")
-      .reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  }, [reminders]);
-
   const filteredReminders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return reminders.filter((rem) => {
@@ -83,13 +66,11 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
     }
   };
 
-  const handleConfirmCancelReminder = async () => {
-    if (!cancellingReminder) return;
-    setBusyId(cancellingReminder.id);
+  const handleCancelReminder = async (rem) => {
+    setBusyId(rem.id);
     try {
-      await api.cancelReminder(cancellingReminder.id);
-      showToast(`Reminder for ${cancellingReminder.merchantName} cancelled.`, "info");
-      setCancellingReminder(null);
+      await api.cancelReminder(rem.id);
+      showToast(`Reminder for ${rem.merchantName} cancelled.`, "info");
       await loadReminders();
     } catch (err) {
       if (err.status === 401) return onSessionExpired();
@@ -106,48 +87,8 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
           <div className="page-eyebrow">Alert Schedule</div>
           <h1 className="page-title">Payment Reminders</h1>
           <p className="page-subtitle">
-            Automated pre-debit alerts scheduled 7 days before, 1 day before, and on payment day.
+            Automated pre-debit alerts scheduled 7 days, 1 day, and on payment day.
           </p>
-        </div>
-      </div>
-
-      {/* Summary KPI Cards */}
-      <div className="kpi-grid">
-        <div className="kpi-card kpi-card-hero">
-          <div className="kpi-top">
-            <span className="kpi-label">Upcoming Alerts</span>
-            <span className="kpi-icon">
-              <BellRing size={18} />
-            </span>
-          </div>
-          <div className="kpi-value num">{counts.PENDING}</div>
-          <div className="kpi-foot num">
-            {counts.PENDING > 0
-              ? `Covering ${formatINR(pendingAlertAmount)} in scheduled debits`
-              : "No pending reminders queued"}
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-top">
-            <span className="kpi-label">Processed / Sent</span>
-            <span className="kpi-icon kpi-icon-mint">
-              <CheckCircle2 size={18} />
-            </span>
-          </div>
-          <div className="kpi-value num">{counts.SENT}</div>
-          <div className="kpi-foot">Dispatched automatically or marked sent</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-top">
-            <span className="kpi-label">Cancelled / Suspended</span>
-            <span className="kpi-icon kpi-icon-slate">
-              <XCircle size={18} />
-            </span>
-          </div>
-          <div className="kpi-value num">{counts.CANCELLED}</div>
-          <div className="kpi-foot">Dismissed or paused mandate alerts</div>
         </div>
       </div>
 
@@ -155,9 +96,10 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
       <div className="alert-banner alert-info" style={{ marginBottom: "1.15rem" }}>
         <Clock size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
         <div>
-          <strong>Automated Daily Dispatch (9:00 AM IST):</strong> Pending reminders due today or
-          earlier are sent automatically for active mandates and skipped if the mandate was paused or
-          cancelled. You can also mark alerts as sent or cancel them manually below.
+          <strong>Daily 9:00 AM IST Scheduler (`Asia/Kolkata`):</strong> Due{" "}
+          <code>PENDING</code> reminders automatically move to <code>SENT</code> if the mandate is{" "}
+          <code>ACTIVE</code>, or <code>CANCELLED</code> if the mandate was paused or cancelled.
+          You can also manually dispatch or dismiss pending alerts below.
         </div>
       </div>
 
@@ -183,11 +125,7 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
         </div>
 
         <div className="search-box">
-<<<<<<< HEAD
           <Search size={16} />
-=======
-          <Search size={16} color="#64748B" />
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
           <input
             type="text"
             placeholder="Filter by merchant name..."
@@ -199,7 +137,6 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
 
       <div className="card card-flush">
         {loading ? (
-<<<<<<< HEAD
           <div className="card-loading">
             <div className="spinner" />
             <div>Loading reminder alerts...</div>
@@ -216,25 +153,9 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
                 : "No reminders match the selected filter."}
             </p>
           </div>
-=======
-          <div className="loading-card">
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
-            <div>Loading reminder alerts...</div>
-          </div>
-        ) : filteredReminders.length === 0 ? (
-          <EmptyState
-            icon={BellOff}
-            title="No Reminders Found"
-            description={
-              statusFilter === "PENDING"
-                ? "No pending reminders scheduled right now. Active mandates automatically generate 7-day, 1-day, and due-day alerts."
-                : "No reminders match the selected filter or search query."
-            }
-          />
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
         ) : (
           <div className="table-wrap">
-            <table className="data-table responsive-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>Merchant</th>
@@ -248,48 +169,28 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
               <tbody>
                 {filteredReminders.map((rem) => {
                   const isBusy = busyId === rem.id;
-                  const dueInfo =
-                    rem.reminderStatus === "PENDING" ? formatDueBadge(rem.reminderDate) : null;
-
                   return (
                     <tr key={rem.id}>
-                      <td className="td-primary">
+                      <td>
                         <div className="merchant-name">{rem.merchantName || "—"}</div>
                         <div className="merchant-sub">Mandate #{rem.autopayId}</div>
                       </td>
-                      <td data-label="Amount" className="num" style={{ fontWeight: 700 }}>
+                      <td className="num" style={{ fontWeight: 700 }}>
                         {formatINR(rem.amount)}
                       </td>
-<<<<<<< HEAD
                       <td>{formatDateDisplay(rem.reminderDate)}</td>
                       <td>
                         <span className="inline-icon-label">
                           <BellRing size={13} className="text-accent" />
-=======
-                      <td data-label="Reminder Date">
-                        <div style={{ fontWeight: 500 }}>{formatDateDisplay(rem.reminderDate)}</div>
-                        {dueInfo && (
-                          <span
-                            className={`badge badge-${dueInfo.tone}`}
-                            style={{ marginTop: "0.2rem" }}
-                          >
-                            {dueInfo.label}
-                          </span>
-                        )}
-                      </td>
-                      <td data-label="Timing Rule">
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                          <BellRing size={13} color="#0F766E" />
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
                           {rem.daysBefore === 0
                             ? "Payment Day"
                             : `${rem.daysBefore} day(s) before`}
                         </span>
                       </td>
-                      <td data-label="Status">
+                      <td>
                         <StatusBadge status={rem.reminderStatus} />
                       </td>
-                      <td className="td-actions">
+                      <td>
                         {rem.reminderStatus === "PENDING" ? (
                           <div className="action-row">
                             <button
@@ -304,7 +205,7 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
                             <button
                               type="button"
                               className="btn btn-sm btn-danger-soft"
-                              onClick={() => setCancellingReminder(rem)}
+                              onClick={() => handleCancelReminder(rem)}
                               disabled={isBusy}
                             >
                               <XCircle size={13} />
@@ -325,47 +226,6 @@ export default function RemindersPage({ onSessionExpired, showToast }) {
           </div>
         )}
       </div>
-
-      {/* Cancel Reminder Confirmation Dialog */}
-      <Modal
-        isOpen={Boolean(cancellingReminder)}
-        onClose={() => setCancellingReminder(null)}
-        title="Cancel Payment Reminder?"
-        subtitle={cancellingReminder?.merchantName}
-        width="440px"
-      >
-        <p style={{ margin: "0 0 1rem", color: "var(--text-secondary)", lineHeight: 1.55, fontSize: "0.91rem" }}>
-          Are you sure you want to cancel the reminder scheduled for{" "}
-          <strong>{formatDateDisplay(cancellingReminder?.reminderDate)}</strong> (
-          <strong className="num">{formatINR(cancellingReminder?.amount)}</strong>)?
-        </p>
-        <div className="alert-banner alert-info" style={{ marginBottom: 0 }}>
-          <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-          <span>
-            This only dismisses this specific alert; your underlying autopay mandate remains active.
-          </span>
-        </div>
-        <div className="modal-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setCancellingReminder(null)}
-          >
-            Keep Reminder
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={handleConfirmCancelReminder}
-            disabled={busyId === cancellingReminder?.id}
-          >
-            <XCircle size={15} />
-            <span>
-              {busyId === cancellingReminder?.id ? "Cancelling..." : "Yes, Cancel Reminder"}
-            </span>
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }

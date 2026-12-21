@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Download,
   Info,
   Plus,
   ReceiptIndianRupee,
@@ -13,11 +12,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "../api/apiClient";
-import EmptyState from "../components/EmptyState";
 import Modal from "../components/Modal";
 import StatusBadge from "../components/StatusBadge";
 import {
-  exportTransactionsCsv,
   formatDateDisplay,
   formatINR,
   generateTransactionReference,
@@ -94,17 +91,10 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
     [transactions]
   );
 
-  const volumeByStatus = useMemo(() => {
-    return transactions.reduce(
-      (acc, t) => {
-        const amt = Number(t.amount || 0);
-        if (t.transactionStatus === "SUCCESSFUL") acc.successful += amt;
-        if (t.transactionStatus === "PENDING") acc.pending += amt;
-        if (t.transactionStatus === "FAILED") acc.failed += amt;
-        return acc;
-      },
-      { successful: 0, pending: 0, failed: 0 }
-    );
+  const successfulTotal = useMemo(() => {
+    return transactions
+      .filter((t) => t.transactionStatus === "SUCCESSFUL")
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
   }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
@@ -177,7 +167,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
       });
       showToast(
         form.transactionStatus === "SUCCESSFUL"
-          ? "Payment recorded and mandate last payment date updated."
+          ? "Payment recorded! Mandate lastPaymentDate updated cleanly."
           : `Transaction logged with status ${form.transactionStatus}.`,
         "success"
       );
@@ -201,26 +191,13 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           <div className="page-eyebrow">Debit History</div>
           <h1 className="page-title">Payment Transaction Ledger</h1>
           <p className="page-subtitle">
-            Complete ₹ debit ledger across your mandates, with manual settlement recording and CSV export.
+            Complete ₹ debit ledger across your mandates, plus manual payment logging.
           </p>
         </div>
         <div className="header-actions">
           <button
             type="button"
-<<<<<<< HEAD
             className="btn btn-primary btn-pill"
-=======
-            className="btn btn-secondary"
-            onClick={() => exportTransactionsCsv(filteredTransactions)}
-            disabled={filteredTransactions.length === 0}
-          >
-            <Download size={15} />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
             onClick={openRecordModal}
             disabled={autopays.length === 0}
           >
@@ -233,7 +210,6 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
       {/* Ledger Summary Cards */}
       <div className="kpi-grid">
         <div className="kpi-card kpi-card-hero">
-<<<<<<< HEAD
           <div className="kpi-hero-rupee">
             <CheckCircle2 size={28} />
           </div>
@@ -241,16 +217,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             <div className="kpi-label">Successful Payments Volume</div>
             <div className="kpi-value num">{formatINR(successfulTotal)}</div>
             <div className="kpi-foot">{counts.SUCCESSFUL} settled transaction(s) in current view</div>
-=======
-          <div className="kpi-top">
-            <span className="kpi-label">Successful Payments Volume</span>
-            <span className="kpi-icon">
-              <CheckCircle2 size={18} />
-            </span>
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
           </div>
-          <div className="kpi-value num">{formatINR(volumeByStatus.successful)}</div>
-          <div className="kpi-foot">{counts.SUCCESSFUL} settled transaction(s) in current view</div>
         </div>
 
         <div className="kpi-card">
@@ -261,11 +228,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             </span>
           </div>
           <div className="kpi-value num">{counts.PENDING}</div>
-          <div className="kpi-foot num">
-            {volumeByStatus.pending > 0
-              ? `${formatINR(volumeByStatus.pending)} awaiting confirmation`
-              : "No pending settlements in current view"}
-          </div>
+          <div className="kpi-foot">Awaiting confirmation without changing lastPaymentDate</div>
         </div>
 
         <div className="kpi-card">
@@ -276,11 +239,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             </span>
           </div>
           <div className="kpi-value num">{counts.FAILED}</div>
-          <div className="kpi-foot num">
-            {volumeByStatus.failed > 0
-              ? `${formatINR(volumeByStatus.failed)} logged for reconciliation`
-              : "No failed payment attempts recorded"}
-          </div>
+          <div className="kpi-foot">Preserved for audit &amp; reconciliation</div>
         </div>
       </div>
 
@@ -300,10 +259,10 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           ))}
         </div>
 
-        <div className="toolbar-controls">
+        <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap", alignItems: "center" }}>
           <select
             className="form-select"
-            style={{ width: "auto", minWidth: "205px", padding: "0.48rem 0.75rem" }}
+            style={{ width: "auto", minWidth: "200px", padding: "0.46rem 0.75rem" }}
             value={selectedAutopayId}
             onChange={(e) => handleAutopayFilterChange(e.target.value)}
             aria-label="Filter by mandate"
@@ -317,11 +276,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           </select>
 
           <div className="search-box">
-<<<<<<< HEAD
             <Search size={16} />
-=======
-            <Search size={16} color="#64748B" />
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
             <input
               type="text"
               placeholder="Search reference or merchant..."
@@ -335,7 +290,6 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
       {/* Transactions Table */}
       <div className="card card-flush">
         {loading ? (
-<<<<<<< HEAD
           <div className="card-loading">
             <div className="spinner" />
             <div>Loading payment history...</div>
@@ -348,50 +302,23 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             <h3>No Payment Transactions Yet</h3>
             <p style={{ margin: "0 0 1.1rem", fontSize: "0.9rem" }}>
               {autopays.length === 0
-=======
-          <div className="loading-card">
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
-            <div>Loading payment history...</div>
-          </div>
-        ) : filteredTransactions.length === 0 ? (
-          <EmptyState
-            icon={ReceiptIndianRupee}
-            title="No Payment Transactions Yet"
-            description={
-              autopays.length === 0
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
                 ? "Add an autopay mandate first before recording payment transactions."
-                : transactions.length === 0
-                  ? "Record a payment on any mandate to build your verifiable ₹ debit history."
-                  : "No transactions match your current filter or search."
-            }
-            action={
-              autopays.length === 0 ? (
-                <Link to="/autopays/new" className="btn btn-primary">
-                  Create Mandate First
-                </Link>
-              ) : transactions.length === 0 ? (
-                <button type="button" className="btn btn-primary" onClick={openRecordModal}>
-                  <Plus size={16} />
-                  <span>Record First Payment</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setStatusFilter("ALL");
-                    setSearchQuery("");
-                  }}
-                >
-                  Clear Filters
-                </button>
-              )
-            }
-          />
+                : "Record a payment on any mandate to build your verifiable ₹ debit history."}
+            </p>
+            {autopays.length === 0 ? (
+              <Link to="/autopays/new" className="btn btn-primary">
+                Create Mandate First
+              </Link>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={openRecordModal}>
+                <Plus size={16} />
+                <span>Record First Payment</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="table-wrap">
-            <table className="data-table responsive-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>Reference ID</th>
@@ -404,18 +331,18 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
               <tbody>
                 {filteredTransactions.map((tx) => (
                   <tr key={tx.id}>
-                    <td className="td-primary mono" style={{ fontWeight: 600, fontSize: "0.84rem" }}>
+                    <td className="mono" style={{ fontWeight: 600, fontSize: "0.83rem" }}>
                       {tx.transactionReference}
                     </td>
-                    <td data-label="Merchant">
+                    <td>
                       <div className="merchant-name">{tx.merchantName}</div>
                       <div className="merchant-sub">Mandate #{tx.autopayId}</div>
                     </td>
-                    <td data-label="Amount" className="num" style={{ fontWeight: 700 }}>
+                    <td className="num" style={{ fontWeight: 700 }}>
                       {formatINR(tx.amount)}
                     </td>
-                    <td data-label="Date">{formatDateDisplay(tx.transactionDate)}</td>
-                    <td data-label="Status">
+                    <td>{formatDateDisplay(tx.transactionDate)}</td>
+                    <td>
                       <StatusBadge status={tx.transactionStatus} />
                     </td>
                   </tr>
@@ -431,7 +358,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Record Payment Transaction"
-        subtitle="Log a payment transaction linked to one of your saved mandates."
+        subtitle="Creates a transaction row in MySQL linked to your selected autopay mandate."
       >
         {formError && (
           <div className="alert-banner alert-error">
@@ -464,7 +391,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             )}
           </div>
 
-          <div className="form-grid" style={{ marginBottom: "0.95rem" }}>
+          <div className="form-grid" style={{ marginBottom: "0.9rem" }}>
             <div className="form-group">
               <label className="form-label" htmlFor="tx-amount">
                 Paid Amount (₹)
@@ -497,7 +424,7 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
             </div>
           </div>
 
-          <div className="form-grid" style={{ marginBottom: "0.95rem" }}>
+          <div className="form-grid" style={{ marginBottom: "0.9rem" }}>
             <div className="form-group">
               <label className="form-label" htmlFor="tx-status">
                 Payment Status
@@ -550,8 +477,8 @@ export default function TransactionsPage({ onSessionExpired, showToast }) {
           <div className="alert-banner alert-info" style={{ marginBottom: 0 }}>
             <Info size={17} style={{ flexShrink: 0, marginTop: "1px" }} />
             <span>
-              <strong>Rule:</strong> Recording a <strong>SUCCESSFUL</strong> payment updates the
-              mandate&apos;s last payment date only, while <span>nextPaymentDate</span> stays
+              <strong>Rule:</strong> Recording a <strong>SUCCESSFUL</strong> payment updates{" "}
+              <code>lastPaymentDate</code> on the mandate only. <code>nextPaymentDate</code> stays
               unchanged.
             </span>
           </div>

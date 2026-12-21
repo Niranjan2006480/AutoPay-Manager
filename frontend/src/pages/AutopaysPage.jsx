@@ -6,24 +6,20 @@ import {
   CreditCard,
   Edit3,
   History,
-  Info,
   Pause,
   Play,
   PlusCircle,
   ReceiptIndianRupee,
-  RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
 import { api } from "../api/apiClient";
-import EmptyState from "../components/EmptyState";
 import Modal from "../components/Modal";
 import PaymentMethodBadge from "../components/PaymentMethodBadge";
 import StatusBadge from "../components/StatusBadge";
 import {
   formatCycleLabel,
   formatDateDisplay,
-  formatDueBadge,
   formatINR,
   generateTransactionReference,
   getTodayIsoDate,
@@ -37,8 +33,6 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
   const [autopays, setAutopays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [methodFilter, setMethodFilter] = useState("ALL");
-  const [sortBy, setSortBy] = useState("NEXT_DATE");
   const [searchQuery, setSearchQuery] = useState("");
   const [busyId, setBusyId] = useState(null);
 
@@ -89,44 +83,27 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
     loadAutopays();
   }, [loadAutopays]);
 
-  const counts = useMemo(
-    () => ({
+  const counts = useMemo(() => {
+    return {
       ALL: autopays.length,
       ACTIVE: autopays.filter((a) => a.status === "ACTIVE").length,
       PAUSED: autopays.filter((a) => a.status === "PAUSED").length,
       CANCELLED: autopays.filter((a) => a.status === "CANCELLED").length,
-    }),
-    [autopays]
-  );
-
-  const availableMethods = useMemo(() => {
-    const unique = new Set(autopays.map((a) => a.paymentMethod).filter(Boolean));
-    return Array.from(unique);
+    };
   }, [autopays]);
 
   const filteredAutopays = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = autopays.filter((ap) => {
+    return autopays.filter((ap) => {
       const matchesStatus = statusFilter === "ALL" || ap.status === statusFilter;
-      const matchesMethod = methodFilter === "ALL" || ap.paymentMethod === methodFilter;
       const matchesSearch =
         !q ||
-        (ap.merchantName || "").toLowerCase().includes(q) ||
-        (ap.paymentMethod || "").toLowerCase().includes(q) ||
-        (ap.billingCycle || "").toLowerCase().includes(q);
-      return matchesStatus && matchesMethod && matchesSearch;
+        ap.merchantName.toLowerCase().includes(q) ||
+        ap.paymentMethod.toLowerCase().includes(q) ||
+        ap.billingCycle.toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
     });
-
-    return [...list].sort((a, b) => {
-      if (sortBy === "AMOUNT_DESC") {
-        return Number(b.amount || 0) - Number(a.amount || 0);
-      }
-      if (sortBy === "MERCHANT_ASC") {
-        return String(a.merchantName || "").localeCompare(String(b.merchantName || ""));
-      }
-      return String(a.nextPaymentDate || "").localeCompare(String(b.nextPaymentDate || ""));
-    });
-  }, [autopays, statusFilter, methodFilter, searchQuery, sortBy]);
+  }, [autopays, statusFilter, searchQuery]);
 
   const activeMonthlyVisible = useMemo(() => {
     return filteredAutopays
@@ -289,7 +266,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
           <div className="page-eyebrow">Mandates Portfolio</div>
           <h1 className="page-title">My Autopays</h1>
           <p className="page-subtitle">
-            Manage recurring mandate states, edit terms, record ₹ payments, and monitor monthly impact.
+            Manage mandate lifecycle states, edit terms, record ₹ payments, and track monthly equivalents.
           </p>
         </div>
         <div className="header-actions">
@@ -304,7 +281,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         </div>
       </div>
 
-      {/* Filter Tabs + Method/Sort + Search */}
+      {/* Filter Tabs + Search */}
       <div className="toolbar">
         <div className="tab-group">
           {["ALL", "ACTIVE", "PAUSED", "CANCELLED"].map((tab) => (
@@ -320,7 +297,6 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
           ))}
         </div>
 
-<<<<<<< HEAD
         <div className="search-box">
           <Search size={16} />
           <input
@@ -329,53 +305,11 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-=======
-        <div className="toolbar-controls">
-          {availableMethods.length > 0 && (
-            <select
-              className="form-select"
-              style={{ width: "auto", minWidth: "150px", padding: "0.48rem 0.75rem" }}
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
-              aria-label="Filter by payment method"
-            >
-              <option value="ALL">All Methods</option>
-              {availableMethods.map((method) => (
-                <option key={method} value={method}>
-                  {method}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            className="form-select"
-            style={{ width: "auto", minWidth: "160px", padding: "0.48rem 0.75rem" }}
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label="Sort mandates"
-          >
-            <option value="NEXT_DATE">Sort: Next Due Date</option>
-            <option value="AMOUNT_DESC">Sort: Highest Amount</option>
-            <option value="MERCHANT_ASC">Sort: Merchant (A–Z)</option>
-          </select>
-
-          <div className="search-box">
-            <Search size={16} color="#64748B" />
-            <input
-              type="text"
-              placeholder="Search merchant or channel..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
         </div>
       </div>
 
       <div className="card card-flush">
         {loading ? (
-<<<<<<< HEAD
           <div className="card-loading">
             <div className="spinner" />
             <div>Loading mandates...</div>
@@ -388,45 +322,19 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
             <h3>No Mandates Found</h3>
             <p style={{ margin: "0 0 1.1rem", fontSize: "0.9rem" }}>
               {autopays.length === 0
-=======
-          <div className="loading-card">
-            <div className="spinner" style={{ margin: "0 auto 0.75rem" }} />
-            <div>Loading mandates...</div>
-          </div>
-        ) : filteredAutopays.length === 0 ? (
-          <EmptyState
-            icon={CreditCard}
-            title="No Mandates Found"
-            description={
-              autopays.length === 0
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
                 ? "Create your first recurring subscription or utility mandate to start tracking ₹ debits."
-                : "No mandates match your current search, status, or payment channel filter."
-            }
-            action={
-              autopays.length === 0 ? (
-                <Link to="/autopays/new" className="btn btn-primary">
-                  <PlusCircle size={16} />
-                  <span>Add Your First Autopay</span>
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setStatusFilter("ALL");
-                    setMethodFilter("ALL");
-                    setSearchQuery("");
-                  }}
-                >
-                  Clear Filters
-                </button>
-              )
-            }
-          />
+                : "No mandates match your current search or status filter."}
+            </p>
+            {autopays.length === 0 && (
+              <Link to="/autopays/new" className="btn btn-primary">
+                <PlusCircle size={16} />
+                <span>Add Your First Autopay</span>
+              </Link>
+            )}
+          </div>
         ) : (
           <div className="table-wrap">
-            <table className="data-table responsive-table">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>Merchant</th>
@@ -442,12 +350,9 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
                 {filteredAutopays.map((ap) => {
                   const monthlyEq = toMonthlyEquivalent(ap.amount, ap.billingCycle);
                   const isBusy = busyId === ap.id;
-                  const dueInfo =
-                    ap.status === "ACTIVE" ? formatDueBadge(ap.nextPaymentDate) : null;
-
                   return (
                     <tr key={ap.id}>
-                      <td className="td-primary">
+                      <td>
                         <div className="merchant-cell">
                           <div className="merchant-avatar">
                             {(ap.merchantName || "A")[0].toUpperCase()}
@@ -463,7 +368,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
                           </div>
                         </div>
                       </td>
-                      <td data-label="Amount">
+                      <td>
                         <div className="num" style={{ fontWeight: 700 }}>
                           {formatINR(ap.amount)}
                         </div>
@@ -471,27 +376,18 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
                           <div className="merchant-sub num">≈ {formatINR(monthlyEq)}/mo</div>
                         )}
                       </td>
-                      <td data-label="Cycle">{formatCycleLabel(ap.billingCycle)}</td>
-                      <td data-label="Next Due">
-                        <div style={{ fontWeight: 500 }}>
-                          {formatDateDisplay(ap.nextPaymentDate)}
-                        </div>
-                        {dueInfo && (
-                          <span
-                            className={`badge badge-${dueInfo.tone}`}
-                            style={{ marginTop: "0.2rem" }}
-                          >
-                            {dueInfo.label}
-                          </span>
-                        )}
+                      <td>{formatCycleLabel(ap.billingCycle)}</td>
+                      <td>
+                        <div>{formatDateDisplay(ap.nextPaymentDate)}</div>
+                        <div className="merchant-sub">Next due date</div>
                       </td>
-                      <td data-label="Channel">
+                      <td>
                         <PaymentMethodBadge method={ap.paymentMethod} />
                       </td>
-                      <td data-label="Status">
+                      <td>
                         <StatusBadge status={ap.status} />
                       </td>
-                      <td className="td-actions">
+                      <td>
                         <div className="action-row">
                           {ap.status === "ACTIVE" && (
                             <button
@@ -572,7 +468,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         isOpen={Boolean(editingAutopay)}
         onClose={() => setEditingAutopay(null)}
         title={`Edit Mandate — ${editingAutopay?.merchantName || ""}`}
-        subtitle="Updating the next payment date automatically refreshes pending reminders."
+        subtitle="Changing the next payment date automatically regenerates pending reminders."
       >
         {editError && (
           <div className="alert-banner alert-error">
@@ -582,11 +478,8 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         )}
         <form onSubmit={handleEditSubmit}>
           <div className="form-group">
-            <label className="form-label" htmlFor="edit-merchant">
-              Merchant Name
-            </label>
+            <label className="form-label">Merchant Name</label>
             <input
-              id="edit-merchant"
               type="text"
               className="form-input"
               value={editForm.merchantName}
@@ -595,13 +488,10 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
             />
           </div>
 
-          <div className="form-grid" style={{ marginBottom: "0.95rem" }}>
+          <div className="form-grid" style={{ marginBottom: "0.9rem" }}>
             <div className="form-group">
-              <label className="form-label" htmlFor="edit-amount">
-                Amount (₹)
-              </label>
+              <label className="form-label">Amount (₹)</label>
               <input
-                id="edit-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -612,11 +502,8 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="edit-cycle">
-                Billing Cycle
-              </label>
+              <label className="form-label">Billing Cycle</label>
               <select
-                id="edit-cycle"
                 className="form-select"
                 value={editForm.billingCycle}
                 onChange={(e) => setEditForm({ ...editForm, billingCycle: e.target.value })}
@@ -632,11 +519,8 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
 
           <div className="form-grid">
             <div className="form-group">
-              <label className="form-label" htmlFor="edit-method">
-                Payment Method
-              </label>
+              <label className="form-label">Payment Method</label>
               <select
-                id="edit-method"
                 className="form-select"
                 value={editForm.paymentMethod}
                 onChange={(e) => setEditForm({ ...editForm, paymentMethod: e.target.value })}
@@ -649,11 +533,8 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="edit-date">
-                Next Payment Date
-              </label>
+              <label className="form-label">Next Payment Date</label>
               <input
-                id="edit-date"
                 type="date"
                 className="form-input"
                 value={editForm.nextPaymentDate}
@@ -687,11 +568,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         subtitle={cancellingAutopay?.merchantName}
         width="460px"
       >
-<<<<<<< HEAD
         <p className="text-secondary fs-md" style={{ margin: "0 0 1rem", lineHeight: 1.55 }}>
-=======
-        <p style={{ margin: "0 0 1rem", color: "var(--text-secondary)", lineHeight: 1.55, fontSize: "0.91rem" }}>
->>>>>>> 32c9b694860aa3acaa5af55e240ea7cdcc8fe806
           Are you sure you want to cancel <strong>{cancellingAutopay?.merchantName}</strong> (
           <strong className="num">{formatINR(cancellingAutopay?.amount)}</strong>)?
         </p>
@@ -727,7 +604,7 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
         isOpen={Boolean(payingAutopay)}
         onClose={() => setPayingAutopay(null)}
         title={`Record Payment — ${payingAutopay?.merchantName || ""}`}
-        subtitle="Record a completed, pending, or failed payment against this mandate."
+        subtitle="Logs a transaction in payment_transactions and preserves nextPaymentDate."
       >
         {payError && (
           <div className="alert-banner alert-error">
@@ -736,13 +613,10 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
           </div>
         )}
         <form onSubmit={handleRecordPayment}>
-          <div className="form-grid" style={{ marginBottom: "0.95rem" }}>
+          <div className="form-grid" style={{ marginBottom: "0.9rem" }}>
             <div className="form-group">
-              <label className="form-label" htmlFor="quick-pay-amount">
-                Amount (₹)
-              </label>
+              <label className="form-label">Amount (₹)</label>
               <input
-                id="quick-pay-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -753,11 +627,8 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
               />
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="quick-pay-date">
-                Transaction Date
-              </label>
+              <label className="form-label">Transaction Date</label>
               <input
-                id="quick-pay-date"
                 type="date"
                 className="form-input"
                 value={payForm.transactionDate}
@@ -767,13 +638,10 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
             </div>
           </div>
 
-          <div className="form-grid" style={{ marginBottom: "0.95rem" }}>
+          <div className="form-grid" style={{ marginBottom: "0.9rem" }}>
             <div className="form-group">
-              <label className="form-label" htmlFor="quick-pay-status">
-                Status
-              </label>
+              <label className="form-label">Status</label>
               <select
-                id="quick-pay-status"
                 className="form-select"
                 value={payForm.transactionStatus}
                 onChange={(e) => setPayForm({ ...payForm, transactionStatus: e.target.value })}
@@ -784,42 +652,21 @@ export default function AutopaysPage({ onSessionExpired, showToast }) {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label" htmlFor="quick-pay-ref">
-                Reference ID
-              </label>
-              <div style={{ display: "flex", gap: "0.4rem" }}>
-                <input
-                  id="quick-pay-ref"
-                  type="text"
-                  className="form-input mono"
-                  value={payForm.transactionReference}
-                  onChange={(e) =>
-                    setPayForm({ ...payForm, transactionReference: e.target.value })
-                  }
-                  required
-                />
-                <button
-                  type="button"
-                  className="icon-btn"
-                  title="Generate new reference"
-                  onClick={() =>
-                    setPayForm((prev) => ({
-                      ...prev,
-                      transactionReference: generateTransactionReference(),
-                    }))
-                  }
-                >
-                  <RefreshCw size={15} />
-                </button>
-              </div>
+              <label className="form-label">Reference ID</label>
+              <input
+                type="text"
+                className="form-input mono"
+                value={payForm.transactionReference}
+                onChange={(e) => setPayForm({ ...payForm, transactionReference: e.target.value })}
+                required
+              />
             </div>
           </div>
 
           <div className="alert-banner alert-info" style={{ marginBottom: 0 }}>
-            <Info size={17} style={{ flexShrink: 0, marginTop: "1px" }} />
             <span>
-              When status is <strong>SUCCESSFUL</strong>, the mandate&apos;s last payment date
-              updates while the scheduled <span>nextPaymentDate</span> stays unchanged.
+              When status is <strong>SUCCESSFUL</strong>, only{" "}
+              <code>lastPaymentDate</code> updates—<code>nextPaymentDate</code> stays unchanged.
             </span>
           </div>
 
