@@ -1,8 +1,42 @@
-﻿target/
-frontend/node_modules/
-frontend/dist/
-node_modules/
-.idea/
-*.log
+﻿# Java / Maven
+target/
 *.class
-/target/
+*.jar
+*.war
+*.ear
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Frontend / Node.js
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+coverage/
+.vite/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# IDE and editor metadata
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Logs and temporary files
+*.log
+*.log.*
+*.tmp
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,23 +1,23 @@
 
-# Build React application
-FROM node:22-alpine AS build
+# Stage 1: Build React application
+FROM node:20-alpine AS build
 
 WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install
+RUN npm ci
 
 COPY . .
 
 RUN npm run build
 
-# Serve using Nginx
+# Stage 2: Nginx server
 FROM nginx:alpine
 
-COPY --from=build /app/dist /usr/share/nginx/html
-
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
 
