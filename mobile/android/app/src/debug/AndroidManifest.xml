@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Allow cleartext HTTP exclusively in debug builds so local dev backends
+         (10.0.2.2:8080 or LAN IP) work while release builds enforce HTTPS. -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
+</manifest>
