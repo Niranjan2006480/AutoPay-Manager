@@ -30,11 +30,20 @@ services:
     ports:
       - "8080:8090"
     environment:
-      CORS_ALLOWED_ORIGINS: "http://localhost:3001"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3001}"
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:3001}"
+      GOOGLE_SIGNIN_CLIENT_ID: "${GOOGLE_SIGNIN_CLIENT_ID:-}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      GOOGLE_REDIRECT_URI: "${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/integrations/gmail/callback}"
+      GOOGLE_TOKEN_ENCRYPTION_KEY: "${GOOGLE_TOKEN_ENCRYPTION_KEY:-}"
+      GMAIL_SYNC_ENABLED: "${GMAIL_SYNC_ENABLED:-true}"
+      GMAIL_SYNC_CRON: "${GMAIL_SYNC_CRON:-0 0 */6 * * *}"
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/autopay_manager?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      FLYWAY_ENABLED: "true"
     depends_on:
       mysql:
         condition: service_healthy

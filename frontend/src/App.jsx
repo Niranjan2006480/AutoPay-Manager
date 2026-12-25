@@ -4,13 +4,20 @@ import { api, clearCsrfToken } from "./api/apiClient";
 import AppLayout from "./components/AppLayout";
 import Toast from "./components/Toast";
 import AddAutopayPage from "./pages/AddAutopayPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 import AutopaysPage from "./pages/AutopaysPage";
+import CalendarPage from "./pages/CalendarPage";
 import DashboardPage from "./pages/DashboardPage";
+import FreeTrialsPage from "./pages/FreeTrialsPage";
 import HomePage from "./pages/HomePage";
+import InsightsPage from "./pages/InsightsPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
 import RemindersPage from "./pages/RemindersPage";
+import SettingsPage from "./pages/SettingsPage";
+import SubscriptionDetailsPage from "./pages/SubscriptionDetailsPage";
+import SubscriptionDiscoveryPage from "./pages/SubscriptionDiscoveryPage";
 import TransactionsPage from "./pages/TransactionsPage";
 
 export default function App() {
@@ -28,7 +35,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Check if an authenticated HttpSession cookie already exists on startup
   useEffect(() => {
     let active = true;
     async function restoreSession() {
@@ -132,6 +138,10 @@ export default function App() {
         />
 
         <Route
+          path="/subscriptions"
+          element={<Navigate to="/autopays" replace />}
+        />
+        <Route
           path="/autopays"
           element={renderProtected(
             <AutopaysPage
@@ -144,6 +154,42 @@ export default function App() {
           path="/autopays/new"
           element={renderProtected(
             <AddAutopayPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/autopays/:id"
+          element={renderProtected(
+            <SubscriptionDetailsPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/autopays/:id/edit"
+          element={renderProtected(
+            <AddAutopayPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/calendar"
+          element={renderProtected(
+            <CalendarPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/payments"
+          element={renderProtected(
+            <TransactionsPage
               onSessionExpired={handleSessionExpired}
               showToast={showToast}
             />
@@ -168,11 +214,56 @@ export default function App() {
           )}
         />
         <Route
+          path="/trials"
+          element={renderProtected(
+            <FreeTrialsPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/analytics"
+          element={renderProtected(
+            <AnalyticsPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/insights"
+          element={renderProtected(
+            <InsightsPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/discovery"
+          element={renderProtected(
+            <SubscriptionDiscoveryPage
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
           path="/profile"
           element={renderProtected(
             <ProfilePage
               user={user}
               onUserUpdated={setUser}
+              onSessionExpired={handleSessionExpired}
+              showToast={showToast}
+            />
+          )}
+        />
+        <Route
+          path="/settings"
+          element={renderProtected(
+            <SettingsPage
               onSessionExpired={handleSessionExpired}
               showToast={showToast}
             />

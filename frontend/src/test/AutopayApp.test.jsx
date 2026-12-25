@@ -7,26 +7,72 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api/apiClient", () => {
   const mockApi = {
     getCsrf: vi.fn(),
+    getAuthProviders: vi.fn().mockResolvedValue({ googleSignInEnabled: false, googleSignInClientId: null }),
+    googleSignIn: vi.fn(),
+    getMyProviders: vi.fn().mockResolvedValue({ passwordLoginEnabled: true, googleLinked: false, googleEmail: null }),
+    linkGoogleAccount: vi.fn(),
+    unlinkGoogleAccount: vi.fn(),
+    getGmailStatus: vi.fn().mockResolvedValue({ connected: false, configured: false, connectionStatus: "DISCONNECTED" }),
+    getGmailConnectUrl: vi.fn(),
+    syncGmail: vi.fn(),
+    disconnectGmail: vi.fn(),
+    getGmailHistory: vi.fn().mockResolvedValue([]),
+    getDiscoverySummary: vi.fn().mockResolvedValue({ pendingCount: 0, confirmedCount: 0, ignoredCount: 0 }),
+    getDetections: vi.fn().mockResolvedValue([]),
+    getDetectionById: vi.fn(),
+    updateDetection: vi.fn(),
+    confirmDetection: vi.fn(),
+    ignoreDetection: vi.fn(),
     register: vi.fn(),
     login: vi.fn(),
     logout: vi.fn(),
     getCurrentUser: vi.fn(),
     updateProfile: vi.fn(),
+    changePassword: vi.fn(),
+    getPreferences: vi.fn(),
+    updatePreferences: vi.fn(),
     getDashboardSummary: vi.fn(),
+    getDashboardAnalytics: vi.fn(),
+    getCalendarEvents: vi.fn(),
+    getInsights: vi.fn(),
     getAutopays: vi.fn(),
+    searchAutopays: vi.fn(),
     getAutopayById: vi.fn(),
     createAutopay: vi.fn(),
     updateAutopay: vi.fn(),
+    advanceAutopayCycle: vi.fn(),
     pauseAutopay: vi.fn(),
     resumeAutopay: vi.fn(),
     cancelAutopay: vi.fn(),
+    getPriceHistoryByAutopay: vi.fn(),
+    getAllPriceHistory: vi.fn(),
     getAllTransactions: vi.fn(),
+    searchTransactions: vi.fn(),
+    getTransactionSummary: vi.fn(),
+    exportTransactionsCsv: vi.fn(),
     getTransactionsByAutopay: vi.fn(),
     createTransaction: vi.fn(),
+    updateTransaction: vi.fn(),
     getReminders: vi.fn(),
     getRemindersByAutopay: vi.fn(),
     markReminderSent: vi.fn(),
     cancelReminder: vi.fn(),
+    markReminderRead: vi.fn(),
+    markReminderUnread: vi.fn(),
+    snoozeReminder: vi.fn(),
+    dismissReminder: vi.fn(),
+    getNotifications: vi.fn(),
+    getUnreadNotificationsCount: vi.fn(),
+    markNotificationRead: vi.fn(),
+    markAllNotificationsRead: vi.fn(),
+    dismissNotification: vi.fn(),
+    getTrials: vi.fn(),
+    getTrialById: vi.fn(),
+    createTrial: vi.fn(),
+    updateTrial: vi.fn(),
+    markTrialExpired: vi.fn(),
+    cancelTrial: vi.fn(),
+    convertTrial: vi.fn(),
   };
   return {
     api: mockApi,
@@ -131,6 +177,33 @@ describe("Autopay Manager React UI Flows", () => {
     vi.clearAllMocks();
     api.getCsrf.mockResolvedValue("csrf-123");
     api.getDashboardSummary.mockResolvedValue(SAMPLE_SUMMARY);
+    api.getDashboardAnalytics.mockResolvedValue({
+      totalSubscriptions: 2,
+      activeSubscriptions: 1,
+      pausedSubscriptions: 1,
+      cancelledSubscriptions: 0,
+      overdueSubscriptionsCount: 0,
+      activeTrialsCount: 0,
+      expiringTrialsCount: 0,
+      pendingRemindersCount: 1,
+      unreadNotificationsCount: 0,
+      monthlyRecurringTotal: 649.0,
+      yearlyProjectedTotal: 7788.0,
+      upcomingPayments: [SAMPLE_AUTOPAYS[0]],
+      overduePayments: [],
+      upcomingReminders: [SAMPLE_REMINDERS[0]],
+      recentTransactions: SAMPLE_TRANSACTIONS,
+      monthlySpendingTrend: [{ label: "Nov 26", amount: 649.0, count: 1 }],
+      categoryBreakdown: [{ category: "Entertainment", count: 1, monthlyAmount: 649.0, yearlyAmount: 7788.0 }],
+      statusDistribution: [
+        { status: "ACTIVE", count: 1 },
+        { status: "PAUSED", count: 1 },
+        { status: "CANCELLED", count: 0 },
+      ],
+      monthlyVsYearly: [{ cycle: "MONTHLY", count: 1, monthlyEquivalent: 649.0, yearlyProjected: 7788.0 }],
+    });
+    api.getNotifications.mockResolvedValue([]);
+    api.getInsights.mockResolvedValue([]);
     api.getAutopays.mockResolvedValue(SAMPLE_AUTOPAYS);
     api.getAllTransactions.mockResolvedValue(SAMPLE_TRANSACTIONS);
     api.getTransactionsByAutopay.mockResolvedValue(SAMPLE_TRANSACTIONS);
@@ -175,6 +248,15 @@ describe("Autopay Manager React UI Flows", () => {
     expect(
       await screen.findByRole("heading", { name: /Welcome back, Ananya/i })
     ).toBeInTheDocument();
+    const primaryNav = screen.getByRole("navigation", { name: /Primary navigation/i });
+    const navLinks = within(primaryNav).getAllByRole("link");
+    expect(navLinks).toHaveLength(3);
+    expect(navLinks.map((a) => a.textContent.trim())).toEqual([
+      "Overview",
+      "Autopays",
+      "Transactions",
+    ]);
+    expect(screen.getByText(/You have upcoming subscription reminders\./i)).toBeInTheDocument();
     expect(screen.getAllByText(/₹649\.00/).length).toBeGreaterThan(0);
   });
 
@@ -346,9 +428,26 @@ describe("Autopay Manager React UI Flows", () => {
     await user.click(screen.getByRole("button", { name: /Notifications \(1 pending reminders\)/i }));
     expect(await screen.findByRole("menu", { name: /Pending reminders/i })).toBeInTheDocument();
 
-    // Navigate via circular profile avatar dropdown to Profile
+    // Navigate via circular profile avatar dropdown to My Profile
     await user.click(screen.getByRole("button", { name: /Open profile menu/i }));
-    await user.click(await screen.findByRole("menuitem", { name: /^Profile$/i }));
+    const profileMenu = await screen.findByRole("menu", { name: /Profile menu/i });
+    expect(within(profileMenu).getAllByRole("menuitem")).toHaveLength(12);
+    // 7 Subscription Tools
+    expect(within(profileMenu).getByRole("menuitem", { name: /Add Subscription/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /Subscription Discovery/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /^Calendar$/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /^Reminders$/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /^Trials$/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /^Analytics$/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /Smart Insights/i })).toBeInTheDocument();
+    // 5 Account items
+    expect(within(profileMenu).getByRole("menuitem", { name: /My Profile/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /^Settings$/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /Connected Accounts/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /Security & Privacy/i })).toBeInTheDocument();
+    expect(within(profileMenu).getByRole("menuitem", { name: /Sign Out/i })).toBeInTheDocument();
+
+    await user.click(within(profileMenu).getByRole("menuitem", { name: /^My Profile$/i }));
     expect(await screen.findByRole("heading", { name: "Account Profile" })).toBeInTheDocument();
 
     const nameInput = screen.getByLabelText("Full Name");

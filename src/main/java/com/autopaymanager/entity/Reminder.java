@@ -46,6 +46,30 @@ public class Reminder {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "is_read", nullable = false)
+    private Boolean isRead = Boolean.FALSE;
+
+    @Column(name = "read_at")
+    private LocalDateTime readAt;
+
+    @Column(name = "snoozed_until")
+    private LocalDate snoozedUntil;
+
+    @Column(name = "dismissed_at")
+    private LocalDateTime dismissedAt;
+
+    @Column(name = "reminder_type", nullable = false, length = 32)
+    private String reminderType = "SUBSCRIPTION";
+
+    @Column(name = "title", length = 200)
+    private String title;
+
+    @Column(name = "message", length = 500)
+    private String message;
+
+    @Column(name = "dedupe_key", unique = true, length = 160)
+    private String dedupeKey;
+
     // Foreign key 'autopay_id' references autopays(id). Kept LAZY and fetched via @EntityGraph for safe DTO mapping.
     @NotNull(message = "Autopay is required")
     @ManyToOne(fetch = FetchType.LAZY)
@@ -66,6 +90,12 @@ public class Reminder {
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
+        }
+        if (this.isRead == null) {
+            this.isRead = Boolean.FALSE;
+        }
+        if (this.reminderType == null || this.reminderType.isBlank()) {
+            this.reminderType = "SUBSCRIPTION";
         }
     }
 
@@ -115,5 +145,69 @@ public class Reminder {
 
     public void setAutopay(Autopay autopay) {
         this.autopay = autopay;
+    }
+
+    public Boolean getIsRead() {
+        return isRead;
+    }
+
+    public void setIsRead(Boolean isRead) {
+        this.isRead = isRead;
+    }
+
+    public LocalDateTime getReadAt() {
+        return readAt;
+    }
+
+    public void setReadAt(LocalDateTime readAt) {
+        this.readAt = readAt;
+    }
+
+    public LocalDate getSnoozedUntil() {
+        return snoozedUntil;
+    }
+
+    public void setSnoozedUntil(LocalDate snoozedUntil) {
+        this.snoozedUntil = snoozedUntil;
+    }
+
+    public LocalDateTime getDismissedAt() {
+        return dismissedAt;
+    }
+
+    public void setDismissedAt(LocalDateTime dismissedAt) {
+        this.dismissedAt = dismissedAt;
+    }
+
+    public String getReminderType() {
+        return reminderType;
+    }
+
+    public void setReminderType(String reminderType) {
+        this.reminderType = reminderType;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public String getDedupeKey() {
+        return dedupeKey;
+    }
+
+    public void setDedupeKey(String dedupeKey) {
+        this.dedupeKey = dedupeKey;
     }
 }

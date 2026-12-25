@@ -32,4 +32,7 @@ public interface AutopayRepository extends JpaRepository<Autopay, Long> {
 
     @EntityGraph(attributePaths = {"user"})
     List<Autopay> findByUserAndStatus(User user, AutopayStatus status);
+
+    @EntityGraph(attributePaths = {"user"})
+    List<Autopay> findByStatus(AutopayStatus status);
 }

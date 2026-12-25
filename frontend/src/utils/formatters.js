@@ -1,28 +1,85 @@
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const formattersCache = new Map();
 
-/**
- * Formats stored numeric amounts in Indian Rupees (₹) without changing backend values.
- */
-export function formatINR(value) {
+function getFormatter(currency = "INR") {
+  const code = (currency || "INR").toUpperCase();
+  if (!formattersCache.has(code)) {
+    try {
+      const locale = code === "INR" ? "en-IN" : "en-US";
+      formattersCache.set(
+        code,
+        new Intl.NumberFormat(locale, {
+          style: "currency",
+          currency: code,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      );
+    } catch {
+      formattersCache.set(
+        code,
+        new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      );
+    }
+  }
+  return formattersCache.get(code);
+}
+
+export const SUBSCRIPTION_CATEGORIES = [
+  "Entertainment",
+  "Utilities",
+  "Cloud & SaaS",
+  "Productivity",
+  "Fitness & Health",
+  "Finance & Insurance",
+  "Telecom & Internet",
+  "Education",
+  "Food & Delivery",
+  "Housing & Rent",
+  "Shopping",
+  "Other",
+];
+
+export const PAYMENT_METHODS = ["UPI", "Credit Card", "Debit Card", "Bank Account", "Other"];
+
+export const BILLING_CYCLES = ["WEEKLY", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY", "CUSTOM"];
+
+export const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD", "SGD"];
+
+export const TIMEZONES = [
+  "Asia/Kolkata",
+  "UTC",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Europe/London",
+  "Europe/Berlin",
+  "Asia/Singapore",
+  "Australia/Sydney",
+];
+
+export function formatCurrency(value, currency = "INR") {
   if (value === null || value === undefined || value === "") {
-    return "₹0.00";
+    return getFormatter(currency).format(0);
   }
   const num = Number(value);
   if (Number.isNaN(num)) {
-    return "₹0.00";
+    return getFormatter(currency).format(0);
   }
-  return inrFormatter.format(num);
+  return getFormatter(currency).format(num);
+}
+
+export function formatINR(value) {
+  return formatCurrency(value, "INR");
 }
 
 /**
- * Computes the monthly equivalent cost matching AutopayService.calculateMonthlyRecurringTotal.
+ * UI-only preview helper (authoritative calculations live in backend BillingCalculationService).
  */
-export function toMonthlyEquivalent(amount, billingCycle) {
+export function toMonthlyEquivalent(amount, billingCycle, customIntervalDays = 30) {
   const num = Number(amount);
   if (Number.isNaN(num) || num <= 0) {
     return 0;
@@ -32,15 +89,45 @@ export function toMonthlyEquivalent(amount, billingCycle) {
       return (num * 52) / 12;
     case "QUARTERLY":
       return num / 3;
+    case "HALF_YEARLY":
+      return num / 6;
     case "YEARLY":
       return num / 12;
+    case "CUSTOM": {
+      const days = Number(customIntervalDays) > 0 ? Number(customIntervalDays) : 30;
+      return (num * 365) / (days * 12);
+    }
     case "MONTHLY":
     default:
       return num;
   }
 }
 
-export function formatCycleLabel(cycle) {
+export function toYearlyEquivalent(amount, billingCycle, customIntervalDays = 30) {
+  const num = Number(amount);
+  if (Number.isNaN(num) || num <= 0) {
+    return 0;
+  }
+  switch (billingCycle) {
+    case "WEEKLY":
+      return num * 52;
+    case "QUARTERLY":
+      return num * 4;
+    case "HALF_YEARLY":
+      return num * 2;
+    case "YEARLY":
+      return num;
+    case "CUSTOM": {
+      const days = Number(customIntervalDays) > 0 ? Number(customIntervalDays) : 30;
+      return (num * 365) / days;
+    }
+    case "MONTHLY":
+    default:
+      return num * 12;
+  }
+}
+
+export function formatCycleLabel(cycle, customIntervalDays) {
   switch (cycle) {
     case "WEEKLY":
       return "Weekly";
@@ -48,8 +135,12 @@ export function formatCycleLabel(cycle) {
       return "Monthly";
     case "QUARTERLY":
       return "Quarterly";
+    case "HALF_YEARLY":
+      return "Half-yearly";
     case "YEARLY":
       return "Yearly";
+    case "CUSTOM":
+      return customIntervalDays ? `Every ${customIntervalDays} days` : "Custom";
     default:
       return cycle || "-";
   }
@@ -59,7 +150,6 @@ export function formatDateDisplay(isoDate) {
   if (!isoDate) {
     return "—";
   }
-  // Handle YYYY-MM-DD cleanly without timezone shift
   const parts = String(isoDate).split("T")[0].split("-");
   if (parts.length !== 3) {
     return isoDate;
@@ -83,11 +173,7 @@ export function getTodayIsoDate() {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Computes the 3 reminder milestone dates (7 days before, 1 day before, and Payment Day)
- * matching ReminderService.createDefaultReminders rules for UI preview.
- */
-export function previewReminderMilestones(nextPaymentDateIso) {
+export function previewReminderMilestones(nextPaymentDateIso, daysList = [7, 3, 1, 0]) {
   if (!nextPaymentDateIso) {
     return [];
   }
@@ -99,21 +185,16 @@ export function previewReminderMilestones(nextPaymentDateIso) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const offsets = [
-    { daysBefore: 7, label: "7 days before" },
-    { daysBefore: 1, label: "1 day before" },
-    { daysBefore: 0, label: "Payment day" },
-  ];
-
-  return offsets.map((item) => {
+  return daysList.map((daysBefore) => {
     const reminderDate = new Date(target);
-    reminderDate.setDate(reminderDate.getDate() - item.daysBefore);
+    reminderDate.setDate(reminderDate.getDate() - daysBefore);
     const yyyy = reminderDate.getFullYear();
     const mm = String(reminderDate.getMonth() + 1).padStart(2, "0");
     const dd = String(reminderDate.getDate()).padStart(2, "0");
     const iso = `${yyyy}-${mm}-${dd}`;
     return {
-      ...item,
+      daysBefore,
+      label: daysBefore === 0 ? "Payment day" : `${daysBefore} day(s) before`,
       dateIso: iso,
       isPast: reminderDate < today,
     };

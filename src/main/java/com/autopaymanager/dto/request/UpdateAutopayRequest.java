@@ -33,6 +33,27 @@ public class UpdateAutopayRequest {
     @Size(max = 255, message = "Payment method must not exceed 255 characters")
     private String paymentMethod;
 
+    @Size(max = 500, message = "Description must not exceed 500 characters")
+    private String description;
+
+    @Size(max = 64, message = "Category must not exceed 64 characters")
+    private String category;
+
+    @Size(max = 10, message = "Currency must not exceed 10 characters")
+    private String currency;
+
+    private LocalDate startDate;
+
+    private Integer customIntervalDays;
+
+    @Size(max = 1000, message = "Notes must not exceed 1000 characters")
+    private String notes;
+
+    private LocalDate priceEffectiveDate;
+
+    @Size(max = 64, message = "Change source must not exceed 64 characters")
+    private String changeSource;
+
     public UpdateAutopayRequest() {
     }
 
@@ -74,5 +95,69 @@ public class UpdateAutopayRequest {
 
     public void setPaymentMethod(String paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public Integer getCustomIntervalDays() {
+        return customIntervalDays;
+    }
+
+    public void setCustomIntervalDays(Integer customIntervalDays) {
+        this.customIntervalDays = customIntervalDays;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public LocalDate getPriceEffectiveDate() {
+        return priceEffectiveDate;
+    }
+
+    public void setPriceEffectiveDate(LocalDate priceEffectiveDate) {
+        this.priceEffectiveDate = priceEffectiveDate;
+    }
+
+    public String getChangeSource() {
+        return changeSource;
+    }
+
+    public void setChangeSource(String changeSource) {
+        this.changeSource = changeSource;
     }
 }

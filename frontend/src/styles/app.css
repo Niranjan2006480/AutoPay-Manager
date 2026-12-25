@@ -266,6 +266,8 @@ h4,
 }
 
 .top-nav-shell {
+  position: relative;
+  isolation: isolate;
   pointer-events: auto;
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -291,6 +293,8 @@ h4,
 
 /* Brand Link (Left) */
 .nav-brand-link {
+  position: relative;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
@@ -328,6 +332,8 @@ h4,
 
 /* Center Horizontal Nav Track + Sliding Pill */
 .nav-center {
+  position: relative;
+  z-index: 3;
   display: flex;
   justify-content: center;
   min-width: 0;
@@ -335,13 +341,15 @@ h4,
 
 .nav-track {
   position: relative;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   padding: 0.26rem;
   border-radius: var(--radius-pill);
-  background: var(--surface-subtle);
+  background: #f5f2fc;
   border: 1px solid var(--border-color);
+  box-shadow: 0 2px 8px rgba(51, 32, 94, 0.06);
 }
 
 .nav-sliding-pill {
@@ -433,6 +441,8 @@ h4,
 
 /* Right Controls (Notifications + Profile Avatar Dropdown) */
 .nav-right {
+  position: relative;
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -3571,5 +3581,880 @@ h4,
   .reveal-item {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Refined SaaS 4-Tab Navigation, Consolidated Sections & Micro-Animations
+   GPU-composited, lightweight (150-300ms), respects prefers-reduced-motion.
+   ========================================================================== */
+
+.nav-track-compact {
+  gap: 0.25rem;
+}
+
+.nav-link-primary {
+  padding: 0.5rem 0.95rem !important;
+  font-size: 0.88rem !important;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.nav-link-primary .nav-icon-wrap {
+  transition: color 180ms ease, transform 180ms var(--ease-out-expo);
+}
+
+.nav-link-primary:hover .nav-icon-wrap {
+  transform: translateY(-1px);
+}
+
+.mobile-nav-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+/* Consolidated Subscriptions Switcher */
+.section-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  margin-bottom: 1.15rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-white);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-xs);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.section-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.46rem 0.95rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+.section-switch-btn:hover {
+  color: var(--brand-primary);
+  background: var(--surface-subtle);
+}
+
+.section-switch-btn:active {
+  transform: scale(0.985);
+}
+
+.section-switch-btn.is-active {
+  background: var(--brand-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(118, 81, 201, 0.24);
+}
+
+.section-switch-btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.embedded-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* Calendar Grid & Smooth Month Transition */
+.cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+}
+
+.cal-day-cell {
+  min-height: 68px;
+  padding: 0.42rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-white);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-out-expo), box-shadow 160ms ease;
+}
+
+.cal-day-cell:hover {
+  border-color: var(--brand-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(51, 32, 94, 0.08);
+}
+
+.cal-day-cell.is-today {
+  border: 1.5px solid var(--brand-primary);
+}
+
+.cal-day-cell.is-selected {
+  border: 2px solid var(--brand-accent);
+  background: var(--brand-accent-soft);
+}
+
+.cal-fade-in {
+  animation: cal-month-enter 220ms var(--ease-out-expo) both;
+}
+
+@keyframes cal-month-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Profile Dropdown & Popover Micro-Animation */
+.dropdown-enter {
+  transform-origin: top right;
+  animation: dropdown-pop 180ms var(--ease-out-expo) both;
+}
+
+@keyframes dropdown-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Section & Row Fade Transitions */
+.section-fade-in {
+  animation: section-enter 220ms var(--ease-out-expo) both;
+}
+
+.row-fade-in {
+  animation: row-enter 200ms var(--ease-out-expo) both;
+}
+
+@keyframes section-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes row-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Discovery Gmail Sync Icon & Shimmer Progress Bar */
+.spin-icon {
+  animation: icon-spin 900ms linear infinite;
+}
+
+@keyframes icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+.sync-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--brand-accent-soft);
+  overflow: hidden;
+}
+
+.sync-progress-bar {
+  height: 100%;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-accent), var(--brand-primary), var(--brand-accent));
+  background-size: 200% 100%;
+  animation: sync-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes sync-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(340%); }
+}
+
+/* Chart Bar Subtle Growth Animation */
+.bar-fill {
+  transform-origin: left center;
+  animation: bar-grow 420ms var(--ease-out-expo) both;
+}
+
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Consistent Interactive Button Micro-Feedback */
+.btn {
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible,
+.avatar-trigger:focus-visible,
+.nav-icon-btn:focus-visible,
+.cal-day-cell:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* Responsive safeguard for Discovery & Calendar on narrow screens */
+@media (max-width: 900px) {
+  .two-col {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .cal-day-cell {
+    min-height: 52px;
+    padding: 0.3rem;
+  }
+
+  .section-switcher {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .discovery-conn-card {
+    padding: 0.9rem !important;
+  }
+}
+
+/* Respect accessibility motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .dash-stagger,
+  .section-fade-in,
+  .row-fade-in,
+  .cal-fade-in,
+  .dropdown-enter,
+  .bar-fill,
+  .spin-icon,
+  .sync-progress-bar,
+  .kpi-hero-float {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .nav-sliding-pill,
+  .cal-day-cell,
+  .btn,
+  .section-switch-btn {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Final 3-Tab Header & Sectioned Scrollable Profile Dropdown Styles
+   ========================================================================== */
+.mobile-nav-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.nav-dropdown-scrollable {
+  width: 268px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dropdown-section-label {
+  padding: 0.45rem 0.72rem 0.28rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.dropdown-item.is-active {
+  background: var(--brand-accent-soft);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.dropdown-item.is-active svg {
+  color: var(--brand-accent);
+}
+
+.dropdown-item {
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .nav-dropdown-scrollable {
+    width: min(290px, calc(100vw - 1rem));
+    max-height: calc(100vh - 110px);
+  }
+}
+
+/* ==========================================================================
+   Animated Dashboard Hero — Recurring Payment Cycle Illustration
+   Pure SVG + CSS keyframes (7.2s seamless loop), respects reduced motion.
+   ========================================================================== */
+.dash-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.35rem;
+}
+
+.dash-hero-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.dash-hero-actions {
+  margin-top: 1.05rem;
+  flex-wrap: wrap;
+}
+
+.dash-hero-right {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.cycle-hero-card {
+  width: 100%;
+  max-width: 370px;
+  padding: 0.8rem 0.9rem 0.7rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, #ffffff 0%, #f7f5fc 100%);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.cycle-hero-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cycle-hero-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.cycle-caption-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--brand-accent);
+  flex-shrink: 0;
+}
+
+/* Central wallet gentle float */
+.cycle-wallet-float {
+  animation: cycle-wallet-bob 4.4s ease-in-out infinite;
+}
+
+@keyframes cycle-wallet-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Step 1: Calendar date highlight (0% - 22%) */
+.cycle-cal-highlight {
+  animation: cycle-cal-step 7.2s ease-in-out infinite;
+}
+
+@keyframes cycle-cal-step {
+  0%, 100% { opacity: 0.25; fill: #dcd2f5; }
+  6%, 20% { opacity: 1; fill: #7651c9; }
+  30% { opacity: 0.25; fill: #dcd2f5; }
+}
+
+/* Step 2: Travel token visibility aligned with animateMotion */
+.cycle-travel-token {
+  animation: cycle-token-fade 7.2s ease-in-out infinite;
+}
+
+@keyframes cycle-token-fade {
+  0%, 12% { opacity: 0; }
+  17%, 52% { opacity: 1; }
+  58%, 100% { opacity: 0; }
+}
+
+/* Step 3: Subscription card soft purple highlight (46% - 68%) */
+.cycle-card-glow {
+  animation: cycle-card-step 7.2s ease-in-out infinite;
+}
+
+@keyframes cycle-card-step {
+  0%, 44%, 76%, 100% { stroke: #e8e2f2; stroke-width: 1.4; }
+  52%, 68% { stroke: #7651c9; stroke-width: 2; }
+}
+
+/* Step 4: Payment-success green checkmark (54% - 76%) */
+.cycle-check-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cycle-check-step 7.2s var(--ease-out-expo) infinite;
+}
+
+@keyframes cycle-check-step {
+  0%, 50% { opacity: 0; transform: scale(0.7); }
+  56%, 72% { opacity: 1; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(0.85); }
+}
+
+/* Step 5: Reminder notification gentle pulse (72% - 92%) */
+.cycle-bell-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cycle-bell-ring-step 7.2s ease-out infinite;
+}
+
+@keyframes cycle-bell-ring-step {
+  0%, 69% { opacity: 0; transform: scale(0.95); }
+  74% { opacity: 0.24; transform: scale(1.02); }
+  88% { opacity: 0; transform: scale(1.26); }
+  100% { opacity: 0; transform: scale(0.95); }
+}
+
+.cycle-bell-icon {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: cycle-bell-sway 7.2s ease-in-out infinite;
+}
+
+@keyframes cycle-bell-sway {
+  0%, 70%, 88%, 100% { transform: rotate(0deg); }
+  74% { transform: rotate(8deg); }
+  78% { transform: rotate(-6deg); }
+  82% { transform: rotate(4deg); }
+}
+
+/* Responsive Dashboard Hero */
+@media (max-width: 960px) {
+  .dash-hero-layout {
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+  }
+
+  .dash-hero-right {
+    justify-content: flex-start;
+  }
+
+  .cycle-hero-card {
+    max-width: 420px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cycle-hero-card {
+    max-width: 100%;
+    padding: 0.65rem 0.7rem 0.6rem;
+  }
+}
+
+/* Accessibility: static illustration when user prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .cycle-wallet-float,
+  .cycle-cal-highlight,
+  .cycle-travel-token,
+  .cycle-card-glow,
+  .cycle-check-badge,
+  .cycle-bell-pulse-ring,
+  .cycle-bell-icon {
+    animation: none !important;
+  }
+
+  .cycle-travel-token,
+  .cycle-bell-pulse-ring {
+    opacity: 0 !important;
+  }
+
+  .cycle-cal-highlight {
+    opacity: 1 !important;
+    fill: #7651c9 !important;
+  }
+
+  .cycle-check-badge {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Signature Header Coin Track — Single 3D Metallic ₹ Coin
+   Layer 1: White rounded .top-nav-shell background
+   Layer 2: .header-coin-track (z-index: 1, clipped inside pill bounds)
+   Layer 3: .nav-brand-link & .nav-center / opaque .nav-track (z-index: 3)
+   Layer 4: Navigation labels & icons
+   Layer 5: .nav-right controls (z-index: 4) + .nav-dropdown (z-index: 90)
+   Zero layout shift, pointer-events: none, respects prefers-reduced-motion.
+   ========================================================================== */
+
+/* Keep popovers above all header layers at all times */
+.nav-dropdown {
+  z-index: 90 !important;
+}
+
+.header-coin-track {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+  container-type: inline-size;
+  --coin-size: 38px;
+  --coin-start-x: 132px;
+  --coin-end-x: calc(100cqw - var(--coin-size) - 102px);
+}
+
+/* Whisper-thin lavender-gold guide line centered subtly inside the navbar */
+.header-coin-rail {
+  position: absolute;
+  left: var(--coin-start-x);
+  right: 102px;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(220, 210, 245, 0) 0%,
+    rgba(118, 81, 201, 0.14) 14%,
+    rgba(245, 200, 76, 0.22) 50%,
+    rgba(118, 81, 201, 0.14) 86%,
+    rgba(220, 210, 245, 0) 100%
+  );
+}
+
+/* Horizontal travel container strictly centered inside the white navbar pill */
+.header-coin-runner {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--coin-size);
+  height: var(--coin-size);
+  margin-top: calc(var(--coin-size) / -2);
+  will-change: transform, opacity;
+  animation: coin-travel-x 8.4s linear infinite;
+}
+
+/* Soft dynamic ground shadow right beneath the coin inside the navbar */
+.header-coin-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 26px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(51, 32, 94, 0.26) 0%, rgba(51, 32, 94, 0) 74%);
+  will-change: transform, opacity;
+  animation: coin-shadow-sync 8.4s ease-in-out infinite;
+}
+
+/* Gentle vertical bounce + 3D perspective stage (stays inside pill height) */
+.header-coin-bounce {
+  width: 100%;
+  height: 100%;
+  perspective: 600px;
+  will-change: transform;
+  animation: coin-vertical-hop 8.4s ease-in-out infinite;
+}
+
+/* 3D rolling & Y-axis flipping metallic coin */
+.header-coin-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: coin-roll-and-flip 8.4s linear infinite;
+}
+
+/* Multi-slice metallic edge thickness visible during 3D flips */
+.header-coin-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a8740c 0%, #f5ca51 48%, #774e06 100%);
+  border: 0.75px solid rgba(120, 80, 8, 0.55);
+  pointer-events: none;
+}
+
+.header-coin-edge-1 {
+  transform: translateZ(-1.6px);
+}
+
+.header-coin-edge-mid {
+  transform: translateZ(0);
+}
+
+.header-coin-edge-2 {
+  transform: translateZ(1.6px);
+}
+
+/* Coin Front & Back Metallic Faces */
+.header-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 30% 26%, #fff9d9 0%, #fad868 30%, #da9d1f 72%, #976308 100%);
+  border: 1.5px solid #ad760c;
+  box-shadow:
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 3px rgba(102, 66, 4, 0.44),
+    0 3px 9px rgba(51, 32, 94, 0.18);
+  overflow: hidden;
+}
+
+.header-coin-front {
+  transform: translateZ(2.6px);
+}
+
+.header-coin-back {
+  transform: rotateY(180deg) translateZ(2.6px);
+  background:
+    radial-gradient(circle at 68% 28%, #fff7cf 0%, #f4c84d 34%, #cf9117 74%, #8d5c07 100%);
+}
+
+/* Subtle purple AutoPay inner enamel ring */
+.header-coin-ring {
+  position: absolute;
+  inset: 3.5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(118, 81, 201, 0.56);
+  box-shadow: inset 0 0 0 0.75px rgba(255, 249, 218, 0.52);
+}
+
+/* Engraved ₹ symbol */
+.header-coin-symbol {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  color: #33205e;
+  text-shadow:
+    0 1px 0 rgba(255, 250, 218, 0.9),
+    0 -0.5px 0 rgba(70, 44, 128, 0.28);
+  user-select: none;
+}
+
+/* Soft diagonal metallic specular gloss */
+.header-coin-gloss {
+  position: absolute;
+  top: -20%;
+  left: -35%;
+  width: 62%;
+  height: 140%;
+  transform: rotate(24deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* --- Keyframes: Continuous 8.4s smooth choreography (no mid-flight stutter) --- */
+/* Single uninterrupted accel/decel curve across the entire horizontal glide */
+@keyframes coin-travel-x {
+  0% {
+    transform: translate3d(var(--coin-start-x), 0, 0);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  7% {
+    transform: translate3d(var(--coin-start-x), 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  82% {
+    transform: translate3d(var(--coin-end-x), 0, 0);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  92% {
+    transform: translate3d(var(--coin-end-x), 0, 0);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  97% {
+    transform: translate3d(var(--coin-end-x), 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(var(--coin-start-x), 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Smooth proportional rolling + two visible 3D Y-axis flips (left & right of the pill) */
+@keyframes coin-roll-and-flip {
+  0%, 7% {
+    transform: rotateZ(0deg) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  18% {
+    transform: rotateZ(120deg) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  30% {
+    transform: rotateZ(310deg) rotateY(360deg);
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: rotateZ(760deg) rotateY(360deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  75% {
+    transform: rotateZ(980deg) rotateY(720deg);
+    animation-timing-function: ease-out;
+  }
+  82% {
+    transform: rotateZ(1080deg) rotateY(720deg);
+    animation-timing-function: ease-in-out;
+  }
+  90%, 100% {
+    transform: rotateZ(1080deg) rotateY(1080deg);
+  }
+}
+
+/* Subtle vertical hop kept strictly within navbar pill bounds */
+@keyframes coin-vertical-hop {
+  0%, 7%   { transform: translate3d(0, 0, 0); }
+  16%      { transform: translate3d(0, -1.5px, 0); }
+  24%      { transform: translate3d(0, -4px, 0); }
+  32%      { transform: translate3d(0, 0, 0); }
+  45%      { transform: translate3d(0, -1px, 0); }
+  58%      { transform: translate3d(0, 0, 0); }
+  68%      { transform: translate3d(0, -4px, 0); }
+  76%      { transform: translate3d(0, 0, 0); }
+  82%      { transform: translate3d(0, 0, 0); }
+  86%      { transform: translate3d(0, -4px, 0); }
+  89.5%    { transform: translate3d(0, 0, 0); }
+  92%      { transform: translate3d(0, -1.5px, 0); }
+  95%, 100%{ transform: translate3d(0, 0, 0); }
+}
+
+/* Soft shadow compresses slightly as the coin lifts */
+@keyframes coin-shadow-sync {
+  0%, 7%, 32%, 58%, 76%, 82%, 89.5%, 95%, 100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.9;
+  }
+  24%, 68%, 86% {
+    transform: translateX(-50%) scaleX(0.68);
+    opacity: 0.48;
+  }
+  16%, 45%, 92% {
+    transform: translateX(-50%) scaleX(0.86);
+    opacity: 0.72;
+  }
+}
+
+/* Tablet responsive adjustment */
+@media (max-width: 960px) {
+  .header-coin-track {
+    --coin-size: 30px;
+    --coin-start-x: 130px;
+    --coin-end-x: calc(100cqw - var(--coin-size) - 100px);
+  }
+
+  .header-coin-rail {
+    right: 100px;
+  }
+
+  .header-coin-symbol {
+    font-size: 14px;
+  }
+
+  .header-coin-ring {
+    inset: 3px;
+    border-width: 1.25px;
+  }
+}
+
+/* Mobile responsive adjustment — compact coin gliding cleanly in the open middle */
+@media (max-width: 640px) {
+  .header-coin-track {
+    --coin-size: 24px;
+    --coin-start-x: 128px;
+    --coin-end-x: calc(100cqw - var(--coin-size) - 96px);
+  }
+
+  .header-coin-rail {
+    right: 96px;
+  }
+
+  .header-coin-shadow {
+    width: 18px;
+    height: 4px;
+    bottom: -4px;
+  }
+
+  .header-coin-symbol {
+    font-size: 11px;
+  }
+
+  .header-coin-ring {
+    inset: 2.2px;
+    border-width: 1px;
+  }
+}
+
+/* Emblem-only mobile header (<=520px): start right beside the compact icon */
+@media (max-width: 520px) {
+  .header-coin-track {
+    --coin-start-x: 56px;
+  }
+}
+
+/* Accessibility: static resting coin inside navbar when reduced motion is enabled */
+@media (prefers-reduced-motion: reduce) {
+  .header-coin-runner,
+  .header-coin-shadow,
+  .header-coin-bounce,
+  .header-coin-3d {
+    animation: none !important;
+  }
+
+  .header-coin-runner {
+    opacity: 1 !important;
+    transform: translate3d(var(--coin-start-x), 0, 0) !important;
   }
 }

@@ -32,6 +32,17 @@ public class CreateTransactionRequest {
     @Size(max = 255, message = "Transaction reference must not exceed 255 characters")
     private String transactionReference;
 
+    @Size(max = 10, message = "Currency must not exceed 10 characters")
+    private String currency;
+
+    @Size(max = 100, message = "Payment method must not exceed 100 characters")
+    private String paymentMethod;
+
+    @Size(max = 500, message = "Description must not exceed 500 characters")
+    private String description;
+
+    private Boolean manualEntry;
+
     public CreateTransactionRequest() {
     }
 
@@ -73,5 +84,37 @@ public class CreateTransactionRequest {
 
     public void setTransactionReference(String transactionReference) {
         this.transactionReference = transactionReference;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Boolean getManualEntry() {
+        return manualEntry;
+    }
+
+    public void setManualEntry(Boolean manualEntry) {
+        this.manualEntry = manualEntry;
     }
 }

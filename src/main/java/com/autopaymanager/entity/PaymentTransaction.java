@@ -10,12 +10,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * JPA Entity mapped to the 'payment_transactions' table in MySQL.
@@ -47,6 +50,24 @@ public class PaymentTransaction {
     @Column(name = "transaction_reference", nullable = false)
     private String transactionReference;
 
+    @Column(name = "currency", nullable = false, length = 10)
+    private String currency = "INR";
+
+    @Column(name = "payment_method", length = 100)
+    private String paymentMethod;
+
+    @Column(name = "description", length = 500)
+    private String description;
+
+    @Column(name = "manual_entry", nullable = false)
+    private Boolean manualEntry = Boolean.TRUE;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     // Foreign key 'autopay_id' references autopays(id). Kept LAZY and fetched via @EntityGraph in repository queries.
     @NotNull(message = "Autopay is required")
     @ManyToOne(fetch = FetchType.LAZY)
@@ -64,6 +85,29 @@ public class PaymentTransaction {
         this.transactionStatus = transactionStatus;
         this.transactionReference = transactionReference;
         this.autopay = autopay;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        this.updatedAt = this.createdAt;
+        if (this.currency == null || this.currency.isBlank()) {
+            this.currency = (this.autopay != null && this.autopay.getCurrency() != null)
+                    ? this.autopay.getCurrency() : "INR";
+        }
+        if (this.manualEntry == null) {
+            this.manualEntry = Boolean.TRUE;
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+        if (this.currency == null || this.currency.isBlank()) {
+            this.currency = "INR";
+        }
     }
 
     public Long getId() {
@@ -112,5 +156,53 @@ public class PaymentTransaction {
 
     public void setAutopay(Autopay autopay) {
         this.autopay = autopay;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Boolean getManualEntry() {
+        return manualEntry;
+    }
+
+    public void setManualEntry(Boolean manualEntry) {
+        this.manualEntry = manualEntry;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

@@ -49,4 +49,9 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
      * Counts reminders with a given status for a user directly in MySQL without loading full rows.
      */
     long countByAutopayUserIdAndReminderStatus(Long userId, ReminderStatus reminderStatus);
+
+    boolean existsByDedupeKey(String dedupeKey);
+
+    @EntityGraph(attributePaths = {"autopay", "autopay.user"})
+    List<Reminder> findByReminderStatusAndSnoozedUntilLessThanEqual(ReminderStatus status, LocalDate date);
 }

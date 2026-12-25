@@ -2,26 +2,93 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  BarChart3,
   Bell,
   BellRing,
+  CalendarDays,
   CreditCard,
   LayoutGrid,
+  Lightbulb,
+  Link2,
   LogOut,
   PlusCircle,
   ReceiptIndianRupee,
   Settings,
+  ShieldCheck,
+  Sparkles,
+  Timer,
   User,
 } from "lucide-react";
 import { api } from "../api/apiClient";
-import { formatDateDisplay, formatINR } from "../utils/formatters";
+import { formatCurrency, formatDateDisplay } from "../utils/formatters";
 import BrandLogo from "./BrandLogo";
+import HeaderCoinTrack from "./HeaderCoinTrack";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Overview", mobileLabel: "Overview", icon: LayoutGrid, iconKey: "overview", end: true },
-  { to: "/autopays", label: "My Autopays", mobileLabel: "Autopays", icon: CreditCard, iconKey: "autopays", end: true },
-  { to: "/autopays/new", label: "New Mandate", mobileLabel: "New", icon: PlusCircle, iconKey: "mandate" },
-  { to: "/transactions", label: "Transactions", mobileLabel: "Ledger", icon: ReceiptIndianRupee, iconKey: "transactions" },
-  { to: "/reminders", label: "Reminders", mobileLabel: "Alerts", icon: BellRing, iconKey: "reminders" },
+  {
+    to: "/",
+    label: "Overview",
+    mobileLabel: "Overview",
+    icon: LayoutGrid,
+    iconKey: "overview",
+    match: (path) => path === "/" || path === "/dashboard",
+  },
+  {
+    to: "/autopays",
+    label: "Autopays",
+    mobileLabel: "Autopays",
+    icon: CreditCard,
+    iconKey: "autopays",
+    match: (path) =>
+      path === "/autopays" ||
+      path === "/subscriptions" ||
+      (path.startsWith("/autopays/") && path !== "/autopays/new"),
+  },
+  {
+    to: "/transactions",
+    label: "Transactions",
+    mobileLabel: "Transactions",
+    icon: ReceiptIndianRupee,
+    iconKey: "transactions",
+    match: (path) => path === "/transactions" || path.startsWith("/transactions/") || path === "/payments",
+  },
+];
+
+const SUBSCRIPTION_TOOLS = [
+  { to: "/autopays/new", label: "Add Subscription", icon: PlusCircle, match: (p) => p === "/autopays/new" },
+  { to: "/discovery", label: "Subscription Discovery", icon: Sparkles, match: (p) => p === "/discovery" || p.startsWith("/discovery/") },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays, match: (p) => p === "/calendar" },
+  { to: "/reminders", label: "Reminders", icon: BellRing, match: (p) => p === "/reminders" },
+  { to: "/trials", label: "Trials", icon: Timer, match: (p) => p === "/trials" },
+  { to: "/analytics", label: "Analytics", icon: BarChart3, match: (p) => p === "/analytics" },
+  { to: "/insights", label: "Smart Insights", icon: Lightbulb, match: (p) => p === "/insights" },
+];
+
+const ACCOUNT_ITEMS = [
+  {
+    to: "/profile",
+    label: "My Profile",
+    icon: User,
+    match: (p, s, h) => p === "/profile" && h !== "#security",
+  },
+  {
+    to: "/settings",
+    label: "Settings",
+    icon: Settings,
+    match: (p, s) => p === "/settings" && !s.includes("section=connected-accounts"),
+  },
+  {
+    to: "/settings?section=connected-accounts",
+    label: "Connected Accounts",
+    icon: Link2,
+    match: (p, s) => p === "/settings" && s.includes("section=connected-accounts"),
+  },
+  {
+    to: "/profile#security",
+    label: "Security & Privacy",
+    icon: ShieldCheck,
+    match: (p, s, h) => p === "/profile" && h === "#security",
+  },
 ];
 
 export default function AppLayout({ user, onLogout, children }) {
@@ -33,8 +100,8 @@ export default function AppLayout({ user, onLogout, children }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [pendingReminders, setPendingReminders] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
-  // Sliding active pill state
   const navTrackRef = useRef(null);
   const linkRefs = useRef([]);
   const hasMountedPillRef = useRef(false);
@@ -47,7 +114,6 @@ export default function AppLayout({ user, onLogout, children }) {
     animate: false,
   });
 
-  // Refs for click-outside closing
   const profileAnchorRef = useRef(null);
   const notifAnchorRef = useRef(null);
 
@@ -59,15 +125,8 @@ export default function AppLayout({ user, onLogout, children }) {
     .slice(0, 2)
     .toUpperCase();
 
-  // Track active nav index based on current pathname
-  const activeNavIndex = NAV_ITEMS.findIndex((item) => {
-    if (item.end) {
-      return location.pathname === item.to;
-    }
-    return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
-  });
+  const activeNavIndex = NAV_ITEMS.findIndex((item) => item.match(location.pathname));
 
-  // Measure and animate the sliding purple pill indicator
   const measureActivePill = useCallback(() => {
     const track = navTrackRef.current;
     const activeEl = activeNavIndex >= 0 ? linkRefs.current[activeNavIndex] : null;
@@ -111,7 +170,6 @@ export default function AppLayout({ user, onLogout, children }) {
     };
   }, [measureActivePill]);
 
-  // Subtle elevated header on scroll
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
@@ -119,30 +177,35 @@ export default function AppLayout({ user, onLogout, children }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Load live pending reminders for the notification bell
-  const refreshPendingReminders = useCallback(async () => {
+  const refreshAlerts = useCallback(async () => {
     try {
-      const data = await api.getReminders();
-      const pending = Array.isArray(data)
-        ? data.filter((item) => item.reminderStatus === "PENDING")
+      const remData = await api.getReminders();
+      const pending = Array.isArray(remData)
+        ? remData.filter((item) => item.reminderStatus === "PENDING" || item.reminderStatus === "SNOOZED")
         : [];
       setPendingReminders(pending);
     } catch {
-      // Silently ignore so header never interrupts navigation or tests
+      // Silently ignore so navigation stays smooth
+    }
+    try {
+      if (api.getNotifications) {
+        const notifData = await api.getNotifications(true);
+        setNotifications(Array.isArray(notifData) ? notifData : []);
+      }
+    } catch {
+      // Silently ignore
     }
   }, []);
 
   useEffect(() => {
-    refreshPendingReminders();
-  }, [refreshPendingReminders, location.pathname]);
+    refreshAlerts();
+  }, [refreshAlerts, location.pathname]);
 
-  // Close popovers on route change
   useEffect(() => {
     setProfileOpen(false);
     setNotifOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search, location.hash]);
 
-  // Close popovers on outside click or Escape key
   useEffect(() => {
     if (!profileOpen && !notifOpen) return;
 
@@ -174,7 +237,7 @@ export default function AppLayout({ user, onLogout, children }) {
     setProfileOpen(false);
     setNotifOpen((prev) => {
       const next = !prev;
-      if (next) refreshPendingReminders();
+      if (next) refreshAlerts();
       return next;
     });
   };
@@ -196,23 +259,23 @@ export default function AppLayout({ user, onLogout, children }) {
   };
 
   const pendingCount = pendingReminders.length;
+  const unreadNotifCount = notifications.length;
+  const totalBadge = unreadNotifCount > 0 ? unreadNotifCount : pendingCount;
 
   return (
     <div className="app-shell">
       <div className="app-frame">
-        {/* Sticky Floating Horizontal Top Navigation */}
         <header className="top-nav-wrap">
           <div className={`top-nav-shell ${scrolled ? "is-scrolled" : ""}`}>
-            {/* Left: Official AutoPay Manager Logo */}
+            <HeaderCoinTrack />
             <Link to="/" className="nav-brand-link" aria-label="Autopay Manager home">
-              <BrandLogo variant="full" responsive size={40} />
+              <BrandLogo variant="full" responsive size={38} />
             </Link>
 
-            {/* Center: Horizontal Navigation with Sliding Pill Indicator */}
             <div className="nav-center">
               <nav
                 ref={navTrackRef}
-                className="nav-track"
+                className="nav-track nav-track-compact"
                 aria-label="Primary navigation"
               >
                 <span
@@ -228,17 +291,15 @@ export default function AppLayout({ user, onLogout, children }) {
 
                 {NAV_ITEMS.map((item, idx) => {
                   const Icon = item.icon;
+                  const isActive = idx === activeNavIndex;
                   return (
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.end}
                       ref={(el) => {
                         linkRefs.current[idx] = el;
                       }}
-                      className={({ isActive }) =>
-                        `nav-link ${isActive ? "nav-link-active" : ""}`
-                      }
+                      className={`nav-link nav-link-primary ${isActive ? "nav-link-active" : ""}`}
                     >
                       <span className={`nav-icon-wrap nav-icon-${item.iconKey}`}>
                         <Icon size={16} strokeWidth={2.1} aria-hidden="true" />
@@ -250,7 +311,6 @@ export default function AppLayout({ user, onLogout, children }) {
               </nav>
             </div>
 
-            {/* Right: Notification Bell + Circular Profile Avatar Dropdown */}
             <div className="nav-right">
               <div className="nav-popover-anchor" ref={notifAnchorRef}>
                 <button
@@ -264,41 +324,58 @@ export default function AppLayout({ user, onLogout, children }) {
                   aria-expanded={notifOpen}
                   aria-haspopup="true"
                   onClick={handleToggleNotif}
+                  title="Reminders & notifications"
                 >
                   <Bell
                     size={18}
                     strokeWidth={2}
-                    className={pendingCount > 0 ? "nav-bell-ring" : ""}
+                    className={totalBadge > 0 ? "nav-bell-ring" : ""}
                     aria-hidden="true"
                   />
-                  {pendingCount > 0 && (
+                  {totalBadge > 0 && (
                     <span className="nav-notif-badge num" aria-hidden="true">
-                      {pendingCount > 9 ? "9+" : pendingCount}
+                      {totalBadge > 9 ? "9+" : totalBadge}
                     </span>
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div className="nav-dropdown nav-dropdown-wide" role="menu" aria-label="Pending reminders">
+                  <div className="nav-dropdown nav-dropdown-wide dropdown-enter" role="menu" aria-label="Pending reminders">
                     <div className="dropdown-header">
                       <div className="dropdown-header-row">
-                        <span className="dropdown-user-name">Pending Reminders</span>
-                        <span className="badge badge-info num">{pendingCount} upcoming</span>
+                        <span className="dropdown-user-name">Alerts &amp; Reminders</span>
+                        <span className="badge badge-info num">
+                          {unreadNotifCount} unread · {pendingCount} due
+                        </span>
                       </div>
                       <div className="dropdown-user-email">
-                        Dispatched daily at 9:00 AM IST
+                        Scheduled daily at 9:00 AM IST
                       </div>
                     </div>
 
-                    {pendingCount === 0 ? (
+                    {unreadNotifCount === 0 && pendingCount === 0 ? (
                       <div className="notif-empty">
-                        No pending payment reminders right now.
+                        No unread notifications or pending reminders right now.
                       </div>
                     ) : (
                       <div className="notif-list">
-                        {pendingReminders.slice(0, 5).map((rem) => (
+                        {notifications.slice(0, 3).map((n) => (
                           <Link
-                            key={rem.id}
+                            key={`n-${n.id}`}
+                            to="/reminders"
+                            className="notif-item"
+                            role="menuitem"
+                            onClick={() => setNotifOpen(false)}
+                          >
+                            <div>
+                              <div className="notif-item-title">{n.title}</div>
+                              <div className="notif-item-meta">{n.message}</div>
+                            </div>
+                          </Link>
+                        ))}
+                        {pendingReminders.slice(0, 4).map((rem) => (
+                          <Link
+                            key={`r-${rem.id}`}
                             to="/reminders"
                             className="notif-item"
                             role="menuitem"
@@ -314,7 +391,7 @@ export default function AppLayout({ user, onLogout, children }) {
                               </div>
                             </div>
                             <span className="notif-item-amount num">
-                              {formatINR(rem.amount)}
+                              {formatCurrency(rem.amount, rem.currency)}
                             </span>
                           </Link>
                         ))}
@@ -348,31 +425,57 @@ export default function AppLayout({ user, onLogout, children }) {
                 </button>
 
                 {profileOpen && (
-                  <div className="nav-dropdown" role="menu" aria-label="Profile menu">
+                  <div className="nav-dropdown nav-dropdown-scrollable dropdown-enter" role="menu" aria-label="Profile menu">
                     <div className="dropdown-header">
                       <div className="dropdown-user-name">{user?.fullName || "User"}</div>
                       <div className="dropdown-user-email">{user?.email || ""}</div>
                     </div>
+
                     <div className="dropdown-menu">
-                      <Link
-                        to="/profile"
-                        className="dropdown-item"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                      >
-                        <User size={16} aria-hidden="true" />
-                        <span>Profile</span>
-                      </Link>
-                      <Link
-                        to="/profile"
-                        className="dropdown-item"
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                      >
-                        <Settings size={16} aria-hidden="true" />
-                        <span>Account Settings</span>
-                      </Link>
+                      <div className="dropdown-section-label" aria-hidden="true">
+                        Subscription Tools
+                      </div>
+                      {SUBSCRIPTION_TOOLS.map((item) => {
+                        const Icon = item.icon;
+                        const active = item.match(location.pathname);
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            className={`dropdown-item ${active ? "is-active" : ""}`}
+                            role="menuitem"
+                            aria-current={active ? "page" : undefined}
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <Icon size={16} aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+
                       <div className="dropdown-divider" role="separator" />
+
+                      <div className="dropdown-section-label" aria-hidden="true">
+                        Account
+                      </div>
+                      {ACCOUNT_ITEMS.map((item) => {
+                        const Icon = item.icon;
+                        const active = item.match(location.pathname, location.search, location.hash);
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            className={`dropdown-item ${active ? "is-active" : ""}`}
+                            role="menuitem"
+                            aria-current={active ? "page" : undefined}
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <Icon size={16} aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+
                       <button
                         type="button"
                         className="dropdown-item dropdown-item-danger"
@@ -391,7 +494,6 @@ export default function AppLayout({ user, onLogout, children }) {
           </div>
         </header>
 
-        {/* Active Page Content with Smooth Entrance Transition */}
         <main className="main-workspace">
           <div key={location.pathname} className="page-transition">
             {children}
@@ -399,19 +501,17 @@ export default function AppLayout({ user, onLogout, children }) {
         </main>
       </div>
 
-      {/* Responsive Mobile Bottom Navigation */}
+      {/* Responsive Mobile Bottom Navigation — exact 3 primary tabs */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        <div className="mobile-nav-track">
-          {NAV_ITEMS.map((item) => {
+        <div className="mobile-nav-track mobile-nav-three">
+          {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
+            const isActive = idx === activeNavIndex;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `mobile-nav-link ${isActive ? "is-active" : ""}`
-                }
+                className={`mobile-nav-link ${isActive ? "is-active" : ""}`}
               >
                 <Icon size={18} strokeWidth={2.1} aria-hidden="true" />
                 <span>{item.mobileLabel}</span>

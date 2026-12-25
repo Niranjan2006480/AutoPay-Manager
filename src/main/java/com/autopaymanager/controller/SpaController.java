@@ -16,11 +16,21 @@ public class SpaController {
         "/login",
         "/register",
         "/dashboard",
+        "/subscriptions",
+        "/payments",
         "/autopays",
         "/autopays/new",
+        "/autopays/{id}",
+        "/autopays/{id}/edit",
+        "/calendar",
         "/transactions",
         "/reminders",
-        "/profile"
+        "/trials",
+        "/analytics",
+        "/insights",
+        "/discovery",
+        "/profile",
+        "/settings"
     })
     public String forwardToReactApp() {
         return "forward:/index.html";

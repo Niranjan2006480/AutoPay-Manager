@@ -47,10 +47,34 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Flyway database migrations (backward-compatible schema evolution) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
         <!-- Spring Security Crypto for BCryptPasswordEncoder (no full Spring Security filter chain) -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- Official Google API Client (Google ID Token verification & OAuth 2.0 token exchange) -->
+        <dependency>
+            <groupId>com.google.api-client</groupId>
+            <artifactId>google-api-client</artifactId>
+            <version>2.7.0</version>
+        </dependency>
+
+        <!-- Official Google Gmail API Client (gmail.readonly message discovery) -->
+        <dependency>
+            <groupId>com.google.apis</groupId>
+            <artifactId>google-api-services-gmail</artifactId>
+            <version>v1-rev20240520-2.0.0</version>
         </dependency>
 
         <!-- Spring Boot Starter Test (JUnit 5 + MockMvc) -->

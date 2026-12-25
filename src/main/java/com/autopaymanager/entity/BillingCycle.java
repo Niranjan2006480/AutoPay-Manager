@@ -4,5 +4,7 @@ public enum BillingCycle {
     WEEKLY,
     MONTHLY,
     QUARTERLY,
-    YEARLY
+    HALF_YEARLY,
+    YEARLY,
+    CUSTOM
 }

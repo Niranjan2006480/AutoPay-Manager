@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import BrandLogo from "../components/BrandLogo";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import {
   AlertCircle,
   ArrowRight,
@@ -60,6 +61,22 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
       if (err.validationErrors) {
         setFieldErrors(err.validationErrors);
       }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (idToken) => {
+    setError("");
+    setFieldErrors({});
+    setSubmitting(true);
+    try {
+      const response = await api.googleSignIn(idToken);
+      onAuthSuccess(response.user);
+      showToast(response.message || `Welcome, ${response.user.fullName}!`, "success");
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err.message || "Google sign-in failed.");
     } finally {
       setSubmitting(false);
     }
@@ -192,6 +209,19 @@ export default function RegisterPage({ onAuthSuccess, showToast }) {
               <ArrowRight size={16} />
             </button>
           </form>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", margin: "1rem 0" }}>
+            <span style={{ flex: 1, height: "1px", background: "var(--border-color)" }} />
+            <span className="fs-xs text-secondary">OR</span>
+            <span style={{ flex: 1, height: "1px", background: "var(--border-color)" }} />
+          </div>
+
+          <GoogleSignInButton
+            text="continue_with"
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setError(msg)}
+            disabled={submitting}
+          />
 
           <div className="auth-footer-link">
             Already registered? <Link to="/login">Sign in here</Link>

@@ -74,6 +74,9 @@ public class UserService {
         Optional<User> optionalUser = userRepository.findByEmail(email.trim().toLowerCase());
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();
+            if (Boolean.FALSE.equals(user.getPasswordLoginEnabled())) {
+                return Optional.empty();
+            }
             if (passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
                 return Optional.of(user);
             }
@@ -117,6 +120,31 @@ public class UserService {
         User existingUser = getRequiredUserById(userId);
         existingUser.setFullName(fullName.trim());
         return userRepository.save(existingUser);
+    }
+
+    /**
+     * Verifies the user's current password using BCrypt and updates passwordHash to the new encoded password.
+     * Never logs or exposes either password.
+     */
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        if (currentPassword == null || currentPassword.isBlank()) {
+            throw new IllegalArgumentException("Current password is required");
+        }
+        if (newPassword == null || newPassword.length() < 8 || newPassword.length() > 72) {
+            throw new IllegalArgumentException("New password must be between 8 and 72 characters");
+        }
+        User existingUser = getRequiredUserById(userId);
+        if (Boolean.TRUE.equals(existingUser.getPasswordLoginEnabled())
+                && !passwordEncoder.matches(currentPassword, existingUser.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(newPassword, existingUser.getPasswordHash())) {
+            throw new IllegalArgumentException("New password must be different from your current password");
+        }
+        existingUser.setPasswordHash(passwordEncoder.encode(newPassword));
+        existingUser.setPasswordLoginEnabled(Boolean.TRUE);
+        userRepository.save(existingUser);
     }
 
     /**

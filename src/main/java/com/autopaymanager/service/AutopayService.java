@@ -2,10 +2,12 @@ package com.autopaymanager.service;
 
 import com.autopaymanager.dto.response.AutopayResponse;
 import com.autopaymanager.dto.response.AutopaySummaryResponse;
+import com.autopaymanager.dto.response.PageResponse;
 import com.autopaymanager.dto.response.ReminderResponse;
 import com.autopaymanager.entity.Autopay;
 import com.autopaymanager.entity.AutopayStatus;
 import com.autopaymanager.entity.BillingCycle;
+import com.autopaymanager.entity.NotificationType;
 import com.autopaymanager.entity.Reminder;
 import com.autopaymanager.entity.User;
 import com.autopaymanager.exception.ResourceNotFoundException;
@@ -13,16 +15,17 @@ import com.autopaymanager.exception.UnauthorizedAccessException;
 import com.autopaymanager.repository.AutopayRepository;
 import com.autopaymanager.repository.UserRepository;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Service class handling all business logic for recurring autopay mandates:
- * creation, updates, pause/resume/cancel lifecycle, monthly expense math, and dashboard summary.
+ * creation, updates, pause/resume/cancel lifecycle, search/filter/sort,
+ * centralized billing projections, price-change tracking, and dashboard summary.
  */
 @Service
 public class AutopayService {
@@ -30,18 +33,27 @@ public class AutopayService {
     private final AutopayRepository autopayRepository;
     private final UserRepository userRepository;
     private final ReminderService reminderService;
+    private final BillingCalculationService billingCalculationService;
+    private final PriceHistoryService priceHistoryService;
+    private final NotificationService notificationService;
 
     public AutopayService(AutopayRepository autopayRepository,
                           UserRepository userRepository,
-                          ReminderService reminderService) {
+                          ReminderService reminderService,
+                          BillingCalculationService billingCalculationService,
+                          PriceHistoryService priceHistoryService,
+                          NotificationService notificationService) {
         this.autopayRepository = autopayRepository;
         this.userRepository = userRepository;
         this.reminderService = reminderService;
+        this.billingCalculationService = billingCalculationService;
+        this.priceHistoryService = priceHistoryService;
+        this.notificationService = notificationService;
     }
 
     /**
      * Adds a new autopay for the given user, saves it in MySQL,
-     * and generates default reminders (7 days, 1 day, and payment day) if ACTIVE.
+     * and generates reminders according to user preferences (default: 7, 1, 0 days before) if ACTIVE.
      */
     @Transactional
     public Autopay addAutopay(Long userId, Autopay autopay) {
@@ -60,8 +72,20 @@ public class AutopayService {
         if (autopay.getStatus() == null) {
             autopay.setStatus(AutopayStatus.ACTIVE);
         }
+        if (autopay.getCategory() == null || autopay.getCategory().isBlank()) {
+            autopay.setCategory("Other");
+        } else {
+            autopay.setCategory(autopay.getCategory().trim());
+        }
+        if (autopay.getCurrency() == null || autopay.getCurrency().isBlank()) {
+            autopay.setCurrency("INR");
+        } else {
+            autopay.setCurrency(autopay.getCurrency().trim().toUpperCase());
+        }
+        if (autopay.getStartDate() == null) {
+            autopay.setStartDate(autopay.getNextPaymentDate());
+        }
 
-        // Link owner user before saving
         autopay.setUser(user);
         Autopay savedAutopay = autopayRepository.save(autopay);
 
@@ -72,9 +96,6 @@ public class AutopayService {
         return savedAutopay;
     }
 
-    /**
-     * Returns all autopays owned by a user.
-     */
     @Transactional(readOnly = true)
     public List<Autopay> getAutopaysByUserId(Long userId) {
         if (userId == null) {
@@ -83,9 +104,6 @@ public class AutopayService {
         return autopayRepository.findByUserId(userId);
     }
 
-    /**
-     * Returns only ACTIVE autopays owned by a user.
-     */
     @Transactional(readOnly = true)
     public List<Autopay> getActiveAutopaysByUserId(Long userId) {
         if (userId == null) {
@@ -94,9 +112,6 @@ public class AutopayService {
         return autopayRepository.findByUserIdAndStatus(userId, AutopayStatus.ACTIVE);
     }
 
-    /**
-     * Loads an autopay by ID and verifies that it belongs to userId.
-     */
     @Transactional(readOnly = true)
     public Autopay getAutopayById(Long autopayId, Long userId) {
         if (autopayId == null || userId == null) {
@@ -113,12 +128,14 @@ public class AutopayService {
         return autopay;
     }
 
-    /**
-     * Updates an existing ACTIVE or PAUSED autopay and syncs its reminders if the status
-     * or next payment date changed. CANCELLED records cannot be modified or reactivated.
-     */
     @Transactional
     public Autopay updateAutopay(Long autopayId, Long userId, Autopay updatedData) {
+        return updateAutopay(autopayId, userId, updatedData, null, "MANUAL_UPDATE");
+    }
+
+    @Transactional
+    public Autopay updateAutopay(Long autopayId, Long userId, Autopay updatedData,
+                                 LocalDate priceEffectiveDate, String changeSource) {
         if (updatedData == null) {
             throw new IllegalArgumentException("Updated autopay data cannot be null");
         }
@@ -126,6 +143,7 @@ public class AutopayService {
         Autopay existing = getAutopayById(autopayId, userId);
         LocalDate oldNextPaymentDate = existing.getNextPaymentDate();
         AutopayStatus oldStatus = existing.getStatus();
+        BigDecimal oldAmount = existing.getAmount();
 
         if (oldStatus == AutopayStatus.CANCELLED) {
             throw new IllegalStateException("Cannot update or reactivate a CANCELLED autopay");
@@ -134,14 +152,56 @@ public class AutopayService {
         applyStatusTransition(existing, oldStatus, updatedData.getStatus());
         applyUpdatedFields(existing, updatedData);
 
+        if (existing.getBillingCycle() == BillingCycle.CUSTOM) {
+            billingCalculationService.validateCustomInterval(existing.getCustomIntervalDays());
+        } else {
+            existing.setCustomIntervalDays(null);
+        }
+
         Autopay saved = autopayRepository.save(existing);
+
+        // Automatically record real price history whenever amount changes
+        if (oldAmount != null && saved.getAmount() != null && oldAmount.compareTo(saved.getAmount()) != 0) {
+            priceHistoryService.recordPriceChange(saved, oldAmount, saved.getAmount(),
+                    priceEffectiveDate != null ? priceEffectiveDate : LocalDate.now(),
+                    changeSource != null && !changeSource.isBlank() ? changeSource : "MANUAL_UPDATE");
+
+            String direction = saved.getAmount().compareTo(oldAmount) > 0 ? "increased" : "decreased";
+            notificationService.createIdempotent(
+                    saved.getUser(),
+                    saved,
+                    null,
+                    null,
+                    NotificationType.PRICE_CHANGE,
+                    saved.getMerchantName() + " price " + direction,
+                    saved.getMerchantName() + " changed from " + saved.getCurrency() + " " + oldAmount
+                            + " to " + saved.getCurrency() + " " + saved.getAmount() + ".",
+                    saved.getNextPaymentDate(),
+                    saved.getAmount(),
+                    saved.getCurrency(),
+                    "price-change:" + saved.getId() + ":" + oldAmount + ":" + saved.getAmount() + ":" + LocalDate.now()
+            );
+        }
+
         syncRemindersAfterUpdate(saved, oldStatus, oldNextPaymentDate);
         return saved;
     }
 
     /**
-     * Pauses an ACTIVE autopay and cancels all of its pending reminders.
+     * Explicitly advances an ACTIVE subscription's next billing date by one cycle
+     * (optionally catching up past skipped cycles).
      */
+    @Transactional
+    public AutopayResponse advanceCycleDto(Long autopayId, Long userId, boolean skipPastCycles) {
+        Autopay autopay = getAutopayById(autopayId, userId);
+        LocalDate nextDate = billingCalculationService.advanceOneCycle(autopay, skipPastCycles, LocalDate.now());
+        autopay.setNextPaymentDate(nextDate);
+        Autopay saved = autopayRepository.save(autopay);
+        reminderService.cancelPendingReminders(saved.getId());
+        reminderService.createDefaultReminders(saved);
+        return toEnrichedDto(saved);
+    }
+
     @Transactional
     public Autopay pauseAutopay(Long autopayId, Long userId) {
         Autopay autopay = getAutopayById(autopayId, userId);
@@ -157,9 +217,6 @@ public class AutopayService {
         return saved;
     }
 
-    /**
-     * Resumes a PAUSED autopay back to ACTIVE and generates fresh pending reminders.
-     */
     @Transactional
     public Autopay resumeAutopay(Long autopayId, Long userId) {
         Autopay autopay = getAutopayById(autopayId, userId);
@@ -176,9 +233,6 @@ public class AutopayService {
         return saved;
     }
 
-    /**
-     * Permanently cancels an autopay while keeping the row and payment history in MySQL.
-     */
     @Transactional
     public Autopay cancelAutopay(Long autopayId, Long userId) {
         Autopay autopay = getAutopayById(autopayId, userId);
@@ -194,19 +248,14 @@ public class AutopayService {
         return saved;
     }
 
-    /**
-     * Converts every ACTIVE autopay belonging to the user into a monthly cost
-     * and returns the total rounded to 2 decimal places.
-     */
     @Transactional(readOnly = true)
     public BigDecimal calculateMonthlyRecurringTotal(Long userId) {
-        List<Autopay> activeAutopays = getActiveAutopaysByUserId(userId);
-        return sumMonthlyTotal(activeAutopays);
+        return billingCalculationService.calculateTotalMonthlyRecurring(getActiveAutopaysByUserId(userId));
     }
 
     @Transactional
     public AutopayResponse addAutopayDto(Long userId, Autopay autopay) {
-        return AutopayResponse.fromEntity(addAutopay(userId, autopay));
+        return toEnrichedDto(addAutopay(userId, autopay));
     }
 
     @Transactional(readOnly = true)
@@ -214,40 +263,99 @@ public class AutopayService {
         List<Autopay> autopays = getAutopaysByUserId(userId);
         List<AutopayResponse> responses = new ArrayList<>();
         for (Autopay autopay : autopays) {
-            responses.add(AutopayResponse.fromEntity(autopay));
+            responses.add(toEnrichedDto(autopay));
         }
         return responses;
     }
 
+    /**
+     * Searches, filters, sorts, and paginates the authenticated user's subscriptions.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<AutopayResponse> searchAutopaysDto(Long userId, String query, String category,
+                                                           AutopayStatus status, String sortBy,
+                                                           String sortDir, int page, int size) {
+        List<Autopay> all = getAutopaysByUserId(userId);
+        String q = query != null ? query.trim().toLowerCase() : "";
+        String cat = category != null ? category.trim() : "";
+
+        List<Autopay> filtered = new ArrayList<>();
+        for (Autopay ap : all) {
+            if (status != null && ap.getStatus() != status) {
+                continue;
+            }
+            if (!cat.isEmpty() && !"ALL".equalsIgnoreCase(cat)) {
+                String apCat = ap.getCategory() != null ? ap.getCategory() : "Other";
+                if (!apCat.equalsIgnoreCase(cat)) {
+                    continue;
+                }
+            }
+            if (!q.isEmpty()) {
+                String merchant = ap.getMerchantName() != null ? ap.getMerchantName().toLowerCase() : "";
+                String desc = ap.getDescription() != null ? ap.getDescription().toLowerCase() : "";
+                String method = ap.getPaymentMethod() != null ? ap.getPaymentMethod().toLowerCase() : "";
+                if (!merchant.contains(q) && !desc.contains(q) && !method.contains(q)) {
+                    continue;
+                }
+            }
+            filtered.add(ap);
+        }
+
+        Comparator<Autopay> comparator = switch (sortBy != null ? sortBy : "nextPaymentDate") {
+            case "amount" -> Comparator.comparing(Autopay::getAmount, Comparator.nullsLast(BigDecimal::compareTo));
+            case "merchantName" -> Comparator.comparing(
+                    ap -> ap.getMerchantName() != null ? ap.getMerchantName().toLowerCase() : "");
+            case "createdAt" -> Comparator.comparing(Autopay::getCreatedAt, Comparator.nullsLast(LocalDateTimeComparator::compare));
+            default -> Comparator.comparing(Autopay::getNextPaymentDate, Comparator.nullsLast(LocalDate::compareTo));
+        };
+        if ("desc".equalsIgnoreCase(sortDir)) {
+            comparator = comparator.reversed();
+        }
+        filtered.sort(comparator);
+
+        int safeSize = Math.max(1, Math.min(size, 200));
+        int safePage = Math.max(0, page);
+        int fromIndex = Math.min(safePage * safeSize, filtered.size());
+        int toIndex = Math.min(fromIndex + safeSize, filtered.size());
+
+        List<AutopayResponse> pageContent = new ArrayList<>();
+        for (int i = fromIndex; i < toIndex; i++) {
+            pageContent.add(toEnrichedDto(filtered.get(i)));
+        }
+        return new PageResponse<>(pageContent, safePage, safeSize, filtered.size());
+    }
+
     @Transactional(readOnly = true)
     public AutopayResponse getAutopayByIdDto(Long autopayId, Long userId) {
-        return AutopayResponse.fromEntity(getAutopayById(autopayId, userId));
+        return toEnrichedDto(getAutopayById(autopayId, userId));
     }
 
     @Transactional
     public AutopayResponse updateAutopayDto(Long autopayId, Long userId, Autopay updatedData) {
-        return AutopayResponse.fromEntity(updateAutopay(autopayId, userId, updatedData));
+        return toEnrichedDto(updateAutopay(autopayId, userId, updatedData));
+    }
+
+    @Transactional
+    public AutopayResponse updateAutopayDto(Long autopayId, Long userId, Autopay updatedData,
+                                            LocalDate priceEffectiveDate, String changeSource) {
+        return toEnrichedDto(updateAutopay(autopayId, userId, updatedData, priceEffectiveDate, changeSource));
     }
 
     @Transactional
     public AutopayResponse pauseAutopayDto(Long autopayId, Long userId) {
-        return AutopayResponse.fromEntity(pauseAutopay(autopayId, userId));
+        return toEnrichedDto(pauseAutopay(autopayId, userId));
     }
 
     @Transactional
     public AutopayResponse resumeAutopayDto(Long autopayId, Long userId) {
-        return AutopayResponse.fromEntity(resumeAutopay(autopayId, userId));
+        return toEnrichedDto(resumeAutopay(autopayId, userId));
     }
 
     @Transactional
     public AutopayResponse cancelAutopayDto(Long autopayId, Long userId) {
-        return AutopayResponse.fromEntity(cancelAutopay(autopayId, userId));
+        return toEnrichedDto(cancelAutopay(autopayId, userId));
     }
 
-    /**
-     * Builds the dashboard summary DTO for GET /api/autopays/summary in simple loops
-     * so we avoid duplicate database queries.
-     */
     @Transactional(readOnly = true)
     public AutopaySummaryResponse getAutopaySummary(Long userId) {
         if (userId == null) {
@@ -263,12 +371,13 @@ public class AutopayService {
             if (autopay.getStatus() == AutopayStatus.ACTIVE) {
                 activeAutopays.add(autopay);
                 if (autopay.getNextPaymentDate() != null && !autopay.getNextPaymentDate().isBefore(today)) {
-                    upcomingPayments.add(AutopayResponse.fromEntity(autopay));
+                    upcomingPayments.add(toEnrichedDto(autopay));
                 }
             }
         }
+        upcomingPayments.sort(Comparator.comparing(AutopayResponse::getNextPaymentDate));
 
-        BigDecimal monthlyTotal = sumMonthlyTotal(activeAutopays);
+        BigDecimal monthlyTotal = billingCalculationService.calculateTotalMonthlyRecurring(activeAutopays);
         long pendingRemindersCount = reminderService.getPendingRemindersCountByUserId(userId);
 
         List<Reminder> allReminders = reminderService.getRemindersByUserId(userId);
@@ -289,6 +398,16 @@ public class AutopayService {
         return summary;
     }
 
+    public AutopayResponse toEnrichedDto(Autopay autopay) {
+        AutopayResponse dto = AutopayResponse.fromEntity(autopay);
+        dto.setMonthlyEquivalent(billingCalculationService.calculateMonthlyEquivalent(
+                autopay.getAmount(), autopay.getBillingCycle(), autopay.getCustomIntervalDays()));
+        dto.setYearlyEquivalent(billingCalculationService.calculateYearlyProjected(
+                autopay.getAmount(), autopay.getBillingCycle(), autopay.getCustomIntervalDays()));
+        dto.setOverdue(billingCalculationService.isOverdue(autopay, LocalDate.now()));
+        return dto;
+    }
+
     private void validateNewAutopayFields(Autopay autopay) {
         if (autopay.getMerchantName() == null || autopay.getMerchantName().isBlank()) {
             throw new IllegalArgumentException("Merchant name cannot be null or blank");
@@ -298,6 +417,11 @@ public class AutopayService {
         }
         if (autopay.getBillingCycle() == null) {
             throw new IllegalArgumentException("Billing cycle cannot be null");
+        }
+        if (autopay.getBillingCycle() == BillingCycle.CUSTOM) {
+            billingCalculationService.validateCustomInterval(autopay.getCustomIntervalDays());
+        } else {
+            autopay.setCustomIntervalDays(null);
         }
         if (autopay.getNextPaymentDate() == null) {
             throw new IllegalArgumentException("Next payment date cannot be null");
@@ -340,6 +464,12 @@ public class AutopayService {
         if (updatedData.getBillingCycle() != null) {
             existing.setBillingCycle(updatedData.getBillingCycle());
         }
+        if (updatedData.getCustomIntervalDays() != null) {
+            existing.setCustomIntervalDays(updatedData.getCustomIntervalDays());
+        }
+        if (updatedData.getStartDate() != null) {
+            existing.setStartDate(updatedData.getStartDate());
+        }
         if (updatedData.getNextPaymentDate() != null) {
             existing.setNextPaymentDate(updatedData.getNextPaymentDate());
         }
@@ -348,6 +478,18 @@ public class AutopayService {
                 throw new IllegalArgumentException("Payment method cannot be blank");
             }
             existing.setPaymentMethod(updatedData.getPaymentMethod());
+        }
+        if (updatedData.getDescription() != null) {
+            existing.setDescription(updatedData.getDescription().isBlank() ? null : updatedData.getDescription().trim());
+        }
+        if (updatedData.getCategory() != null && !updatedData.getCategory().isBlank()) {
+            existing.setCategory(updatedData.getCategory().trim());
+        }
+        if (updatedData.getCurrency() != null && !updatedData.getCurrency().isBlank()) {
+            existing.setCurrency(updatedData.getCurrency().trim().toUpperCase());
+        }
+        if (updatedData.getNotes() != null) {
+            existing.setNotes(updatedData.getNotes().isBlank() ? null : updatedData.getNotes().trim());
         }
     }
 
@@ -367,29 +509,9 @@ public class AutopayService {
         }
     }
 
-    private BigDecimal sumMonthlyTotal(List<Autopay> activeAutopays) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Autopay autopay : activeAutopays) {
-            BigDecimal amount = autopay.getAmount();
-            BillingCycle cycle = autopay.getBillingCycle();
-            if (amount == null || cycle == null) {
-                continue;
-            }
-            total = total.add(convertToMonthlyAmount(amount, cycle));
+    private static class LocalDateTimeComparator {
+        static int compare(java.time.LocalDateTime a, java.time.LocalDateTime b) {
+            return a.compareTo(b);
         }
-        return total.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal convertToMonthlyAmount(BigDecimal amount, BillingCycle cycle) {
-        if (cycle == BillingCycle.MONTHLY) {
-            return amount;
-        } else if (cycle == BillingCycle.WEEKLY) {
-            return amount.multiply(BigDecimal.valueOf(52)).divide(BigDecimal.valueOf(12), 4, RoundingMode.HALF_UP);
-        } else if (cycle == BillingCycle.QUARTERLY) {
-            return amount.divide(BigDecimal.valueOf(3), 4, RoundingMode.HALF_UP);
-        } else if (cycle == BillingCycle.YEARLY) {
-            return amount.divide(BigDecimal.valueOf(12), 4, RoundingMode.HALF_UP);
-        }
-        return amount;
     }
 }
